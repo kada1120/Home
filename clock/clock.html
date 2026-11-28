@@ -1,41 +1,468 @@
 <!DOCTYPE html>
-<html >
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <title> Kada Clock </title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kada Clock</title>
   <link rel="icon" href="https://kada1120.com/favicon.ico">
-  <link rel="stylesheet" href="style.css">
   
   <!-- 引入農曆計算庫 -->
   <script src="https://cdn.jsdelivr.net/npm/lunar-javascript/lunar.min.js"></script>
+
+  <style>
+    body {
+      background: #ccc;
+      text-align: center;
+      margin: 0;
+      padding: 10px 0 30px;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+
+    /* 類比時鐘外框 */
+    time {
+      display: block;
+      cursor: pointer;
+      position: relative;
+      width: 300px;
+      height: 300px;
+      margin: 30px auto;
+      border-radius: 50%;
+      background: whitesmoke;
+      border: 10px solid #999;
+      box-shadow:
+        inset 1px 2px #888,
+        inset 2px 4px #888,
+        1px 2px #888,
+        2px 4px #888,
+        3px 6px #888,
+        4px 8px #888,
+        5px 10px #888,
+        6px 12px #888,
+        7px 14px #888,
+        -10px -5px #c5c5c5;
+    }
+
+    .hand {
+      position: absolute;
+      opacity: 0;
+      transition: opacity .2s;
+    }
+
+    .tick-container {
+      position: absolute;
+      left: 145px;
+      top: 15px;
+    }
+
+    .tick {
+      width: 10px;
+      height: 270px;
+      transform-origin: center center;
+      transform: rotate(30deg);
+    }
+
+    .tick:before,
+    .tick:after {
+      position: absolute;
+      display: block;
+      content: "";
+      width: 10px;
+      height: 25px;
+      background: #222;
+    }
+
+    .tick:after {
+      bottom: 0;
+    }
+
+    #minute {
+      width: 12px;
+      height: 160px;
+      top: 15px;
+      background: rgba(20, 20, 20, 0.9);
+      left: 144px;
+      transform-origin: center 135px;
+    }
+
+    #hour {
+      width: 16px;
+      height: 132px;
+      top: 50px;
+      background: rgba(20, 20, 20, 0.9);
+      left: 142px;
+      transform-origin: center 100px;
+    }
+
+    #second {
+      width: 4px;
+      height: 155px;
+      top: 30px;
+      background: rgb(255, 70, 70);
+      left: 149px;
+      transform-origin: center 120px;
+      animation: seconds 60s linear infinite;
+    }
+
+    @keyframes seconds {
+      0% { transform: rotate(0); }
+      97.5%, 100% { transform: rotate(1turn); }
+    }
+
+    #second:after {
+      content: "";
+      background: rgb(255, 70, 70);
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      position: absolute;
+      left: -8px;
+    }
+
+    /* 今日國曆與農曆文字 */
+    #lunar-date {
+      margin-top: 20px;
+      padding: 0 12px;
+      font-size: 1.3rem;
+      color: #333;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.6);
+    }
+
+    /* 月曆容器 */
+    #calendar-container {
+      max-width: 680px;
+      margin: 20px auto 30px;
+      padding: 20px 16px;
+      background: rgba(245, 245, 245, 0.9);
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .cal-header {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 12px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .cal-weekday {
+      font-size: 1.05rem;
+      font-weight: 500;
+      padding: 6px 0;
+      color: #222;
+    }
+
+    .cal-weekday.sun,
+    .cal-day.sun .cal-solar {
+      color: #e60000;
+    }
+
+    .cal-weekday.sat,
+    .cal-day.sat .cal-solar {
+      color: #008000;
+    }
+
+    .cal-day {
+      padding: 8px 2px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 58px;
+    }
+
+    /* 當日淺藍色底色標示 */
+    .cal-day.today {
+      background-color: #c2eef2;
+    }
+
+    .cal-solar {
+      font-size: 1.75rem;
+      line-height: 1.2;
+      font-weight: 500;
+      color: #111;
+    }
+
+    .cal-lunar {
+      font-size: 0.78rem;
+      margin-top: 3px;
+      color: #444;
+      white-space: nowrap;
+    }
+
+    /* 節氣與節日紅字標示 */
+    .cal-lunar.special {
+      color: #e60000;
+      font-weight: 500;
+    }
+
+    /* 底部月份切換列 */
+    .cal-nav {
+      margin-top: 16px;
+      font-size: 0.95rem;
+    }
+
+    .cal-nav a {
+      color: #1a4fd6;
+      text-decoration: underline;
+      margin: 0 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .cal-nav a:hover {
+      color: #0d3299;
+    }
+
+    /* 手機與平板小螢幕自適應 */
+    @media (max-width: 480px) {
+      #calendar-container {
+        margin: 16px 10px 24px;
+        padding: 14px 8px;
+      }
+      .cal-weekday {
+        font-size: 0.85rem;
+      }
+      .cal-day {
+        min-height: 48px;
+        padding: 6px 1px;
+      }
+      .cal-solar {
+        font-size: 1.35rem;
+      }
+      .cal-lunar {
+        font-size: 0.68rem;
+      }
+    }
+  </style>
 </head>
 
 <body>
-   <time>
-  <div class="tick-container">
-    <div class="tick">
+  <time>
+    <div class="tick-container">
       <div class="tick">
         <div class="tick">
           <div class="tick">
             <div class="tick">
-              <div class="tick"></div>
+              <div class="tick">
+                <div class="tick"></div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>  
-  </div><!-- .tick-container -->
-  
-  <div id="minute" class="hand"></div>
-  <div id="hour" class="hand"></div>
-  <div id="second" class="hand"></div>
-</time>
+    </div>
+    
+    <div id="minute" class="hand"></div>
+    <div id="hour" class="hand"></div>
+    <div id="second" class="hand"></div>
+  </time>
 
-  <!-- 新增顯示農曆的區塊 -->
+  <!-- 顯示今日國曆與農曆 -->
   <div id="lunar-date"></div>
- 
-  <script src='jquery.min.js'></script>
-  <script src="index.js"></script>
 
+  <!-- 月曆顯示區塊 -->
+  <div id="calendar-container"></div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var hourEl = document.getElementById("hour");
+      var minuteEl = document.getElementById("minute");
+      var secondEl = document.getElementById("second");
+      var hands = document.querySelectorAll(".hand");
+      var lunarDateEl = document.getElementById("lunar-date");
+      var calendarEl = document.getElementById("calendar-container");
+
+      // 對齊目前系統秒數
+      var startNow = new Date();
+      var currentSec = startNow.getSeconds() + startNow.getMilliseconds() / 1000;
+      secondEl.style.animationDelay = "-" + currentSec.toFixed(2) + "s";
+
+      // 更新時針與分針角度
+      function updateClockHands() {
+        var now = new Date();
+        var hours = now.getHours();
+        var mins = now.getMinutes();
+
+        var hdegree = hours * 30 + (mins / 2);
+        var mdegree = mins * 6;
+
+        hourEl.style.transform = "rotate(" + hdegree + "deg)";
+        minuteEl.style.transform = "rotate(" + mdegree + "deg)";
+
+        for (var i = 0; i < hands.length; i++) {
+          hands[i].style.opacity = "1";
+        }
+      }
+
+      updateClockHands();
+      setInterval(updateClockHands, 1000);
+
+      // 簡體轉正體（繁體）輔助函數
+      function toTraditional(text) {
+        var simp = "龙马鸡猪腊闰惊蛰谷满种处节阳农历头树权妇劳动护儿党军师诞国庆万圣亲扫尘宝岁辞旧华费";
+        var trad = "龍馬雞豬臘閏驚蟄穀滿種處節陽農曆頭樹權婦勞動護兒黨軍師誕國慶萬聖親掃塵寶歲辭舊華費";
+        var result = "";
+        for (var i = 0; i < text.length; i++) {
+          var ch = text.charAt(i);
+          var idx = simp.indexOf(ch);
+          result += idx !== -1 ? trad.charAt(idx) : ch;
+        }
+        return result;
+      }
+
+      // 檢查農曆函式庫是否成功載入
+      if (typeof Lunar === "undefined") {
+        lunarDateEl.textContent = "無法載入農曆資料，請確認網路連線後重新整理頁面。";
+        return;
+      }
+
+      var viewYear = startNow.getFullYear();
+      var viewMonth = startNow.getMonth() + 1;
+      var lastRenderedDateKey = "";
+
+      // 渲染月曆
+      function renderCalendar(year, month) {
+        var today = new Date();
+        var tYear = today.getFullYear();
+        var tMonth = today.getMonth() + 1;
+        var tDate = today.getDate();
+
+        var weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+        var firstDay = new Date(year, month - 1, 1).getDay();
+        var daysInMonth = new Date(year, month, 0).getDate();
+
+        var html = '<div class="cal-header">' + year + '年' + month + '月</div>';
+        html += '<div class="cal-grid">';
+
+        for (var w = 0; w < 7; w++) {
+          var wClass = "cal-weekday";
+          if (w === 0) wClass += " sun";
+          if (w === 6) wClass += " sat";
+          html += '<div class="' + wClass + '">' + weekdays[w] + '</div>';
+        }
+
+        for (var empty = 0; empty < firstDay; empty++) {
+          html += '<div class="cal-day empty"></div>';
+        }
+
+        for (var d = 1; d <= daysInMonth; d++) {
+          var dow = (firstDay + d - 1) % 7;
+          var dayClass = "cal-day";
+          if (dow === 0) dayClass += " sun";
+          if (dow === 6) dayClass += " sat";
+          if (year === tYear && month === tMonth && d === tDate) {
+            dayClass += " today";
+          }
+
+          // 使用國曆 Date 物件轉換為對應的農曆物件
+          var solarDateObj = new Date(year, month - 1, d);
+          var lunar = Lunar.fromDate(solarDateObj);
+          var term = lunar.getJieQi();
+          var festivals = lunar.getFestivals();
+          var subText = "";
+          var isSpecial = false;
+
+          if (term) {
+            subText = toTraditional(term);
+            isSpecial = true;
+          } else if (festivals.length > 0) {
+            subText = toTraditional(festivals[0]);
+            isSpecial = true;
+          } else {
+            subText = toTraditional(lunar.getMonthInChinese() + "月" + lunar.getDayInChinese());
+          }
+
+          var lunarClass = isSpecial ? "cal-lunar special" : "cal-lunar";
+          html += '<div class="' + dayClass + '">' +
+                    '<div class="cal-solar">' + d + '</div>' +
+                    '<div class="' + lunarClass + '">' + subText + '</div>' +
+                  '</div>';
+        }
+
+        html += '</div>';
+        html += '<div class="cal-nav">' +
+                  '<a id="cal-prev">&lt;&lt;上一個月</a>' +
+                  '<a id="cal-curr">當前月</a>' +
+                  '<a id="cal-next">下一個月&gt;&gt;</a>' +
+                '</div>';
+
+        calendarEl.innerHTML = html;
+      }
+
+      // 月份切換事件委派
+      calendarEl.addEventListener("click", function (e) {
+        var targetId = e.target && e.target.id;
+        if (targetId === "cal-prev") {
+          viewMonth--;
+          if (viewMonth < 1) {
+            viewMonth = 12;
+            viewYear--;
+          }
+          renderCalendar(viewYear, viewMonth);
+        } else if (targetId === "cal-curr") {
+          var now = new Date();
+          viewYear = now.getFullYear();
+          viewMonth = now.getMonth() + 1;
+          renderCalendar(viewYear, viewMonth);
+        } else if (targetId === "cal-next") {
+          viewMonth++;
+          if (viewMonth > 12) {
+            viewMonth = 1;
+            viewYear++;
+          }
+          renderCalendar(viewYear, viewMonth);
+        }
+      });
+
+      // 更新今日國曆與農曆
+      function updateLunar() {
+        var now = new Date();
+        var lunar = Lunar.fromDate(now);
+
+        var solarYear = now.getFullYear();
+        var solarMonth = now.getMonth() + 1;
+        var solarDate = now.getDate();
+
+        var ganZhiYear = lunar.getYearInGanZhi();
+        var animal = lunar.getYearShengXiao();
+        var lunarMonth = lunar.getMonthInChinese();
+        var lunarDay = lunar.getDayInChinese();
+        var term = lunar.getJieQi();
+        var festivals = lunar.getFestivals();
+        var festival = festivals.length > 0 ? festivals[0] : "";
+
+        var text = solarYear + "年" + solarMonth + "月" + solarDate + "日 (" + ganZhiYear + "年-生肖" + animal + ") " + lunarMonth + "月" + lunarDay;
+
+        if (term) {
+          text += " 【" + term + "】";
+        } else if (festival) {
+          text += " 【" + festival + "】";
+        }
+
+        lunarDateEl.textContent = toTraditional(text);
+
+        var currentDateKey = solarYear + "-" + solarMonth + "-" + solarDate;
+        if (currentDateKey !== lastRenderedDateKey) {
+          lastRenderedDateKey = currentDateKey;
+          if (viewYear === solarYear && viewMonth === solarMonth) {
+            renderCalendar(viewYear, viewMonth);
+          }
+        }
+      }
+
+      renderCalendar(viewYear, viewMonth);
+      updateLunar();
+      setInterval(updateLunar, 1000);
+    });
+  </script>
 </body>
 </html>
