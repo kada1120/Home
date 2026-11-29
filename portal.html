@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kada Portal</title>
+  <link rel="icon" href="https://kada1120.com/favicon.ico">
+  
+  <!-- 引入農曆計算庫 -->
+  <script src="https://cdn.jsdelivr.net/npm/lunar-javascript/lunar.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #ccc;
+      text-align: center;
+      margin: 0;
+      padding: 10px 0 40px;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+
+    /* 左側常用網站快速導覽列 */
+    #quick-links {
+      background: rgba(245, 245, 245, 0.92);
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      text-align: left;
+    }
+
+    .ql-title {
+      font-size: 0.95rem;
+      font-weight: bold;
+      color: #333;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #ddd;
+      letter-spacing: 0.5px;
+    }
+
+    .ql-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ql-item a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #222;
+      font-size: 0.95rem;
+      font-weight: 500;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      transition: all 0.18s ease;
+    }
+
+    .ql-item a:hover {
+      background: #c2eef2;
+      color: #0b3c5d;
+      transform: translateX(3px);
+      border-color: rgba(26, 79, 214, 0.2);
+    }
+
+    .ql-item svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      stroke: #1a4fd6;
+    }
+
+    /* 桌面寬螢幕：固定在頁面左側 */
+    @media (min-width: 1140px) {
+      #quick-links {
+        position: fixed;
+        left: 28px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 196px;
+        padding: 16px 14px;
+        z-index: 100;
+      }
+    }
+
+    /* 中小螢幕 / 手機平板：自適應置頂橫向排列，避免遮擋時鐘與月曆 */
+    @media (max-width: 1139px) {
+      #quick-links {
+        max-width: 680px;
+        margin: 12px auto 0;
+        padding: 14px 16px;
+      }
+      .ql-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .ql-item {
+        flex: 1 1 calc(33.333% - 8px);
+        min-width: 135px;
+      }
+      .ql-item a:hover {
+        transform: translateY(-2px);
+      }
+    }
+
+    /* 類比時鐘外框 */
+    time {
+      display: block;
+      cursor: pointer;
+      position: relative;
+      width: 300px;
+      height: 300px;
+      margin: 30px auto;
+      border-radius: 50%;
+      background: whitesmoke;
+      border: 10px solid #999;
+      box-sizing: content-box;
+      box-shadow:
+        inset 1px 2px #888,
+        inset 2px 4px #888,
+        1px 2px #888,
+        2px 4px #888,
+        3px 6px #888,
+        4px 8px #888,
+        5px 10px #888,
+        6px 12px #888,
+        7px 14px #888,
+        -10px -5px #c5c5c5;
+    }
+
+    .hand {
+      position: absolute;
+      opacity: 0;
+      transition: opacity .2s;
+    }
+
+    .tick-container {
+      position: absolute;
+      left: 145px;
+      top: 15px;
+    }
+
+    .tick {
+      width: 10px;
+      height: 270px;
+      transform-origin: center center;
+      transform: rotate(30deg);
+    }
+
+    .tick:before,
+    .tick:after {
+      position: absolute;
+      display: block;
+      content: "";
+      width: 10px;
+      height: 25px;
+      background: #222;
+    }
+
+    .tick:after {
+      bottom: 0;
+    }
+
+    #minute {
+      width: 12px;
+      height: 160px;
+      top: 15px;
+      background: rgba(20, 20, 20, 0.9);
+      left: 144px;
+      transform-origin: center 135px;
+    }
+
+    #hour {
+      width: 16px;
+      height: 132px;
+      top: 50px;
+      background: rgba(20, 20, 20, 0.9);
+      left: 142px;
+      transform-origin: center 100px;
+    }
+
+    #second {
+      width: 4px;
+      height: 155px;
+      top: 30px;
+      background: rgb(255, 70, 70);
+      left: 149px;
+      transform-origin: center 120px;
+      animation: seconds 60s linear infinite;
+    }
+
+    @keyframes seconds {
+      0% { transform: rotate(0); }
+      97.5%, 100% { transform: rotate(1turn); }
+    }
+
+    #second:after {
+      content: "";
+      background: rgb(255, 70, 70);
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      position: absolute;
+      left: -8px;
+    }
+
+    /* 今日國曆與農曆文字 */
+    #lunar-date {
+      margin-top: 20px;
+      padding: 0 12px;
+      font-size: 1.3rem;
+      color: #333;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.6);
+    }
+
+    /* 月曆容器 */
+    #calendar-container {
+      max-width: 680px;
+      margin: 20px auto 20px;
+      padding: 20px 16px;
+      background: rgba(245, 245, 245, 0.9);
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .cal-header {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 12px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .cal-weekday {
+      font-size: 1.05rem;
+      font-weight: 500;
+      padding: 6px 0;
+      color: #222;
+    }
+
+    .cal-weekday.sun,
+    .cal-day.sun .cal-solar {
+      color: #e60000;
+    }
+
+    .cal-weekday.sat,
+    .cal-day.sat .cal-solar {
+      color: #008000;
+    }
+
+    .cal-day {
+      padding: 8px 2px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 58px;
+    }
+
+    /* 當日淺藍色底色標示 */
+    .cal-day.today {
+      background-color: #c2eef2;
+    }
+
+    .cal-solar {
+      font-size: 1.75rem;
+      line-height: 1.2;
+      font-weight: 500;
+      color: #111;
+    }
+
+    .cal-lunar {
+      font-size: 0.78rem;
+      margin-top: 3px;
+      color: #444;
+      white-space: nowrap;
+    }
+
+    /* 節氣與節日紅字標示 */
+    .cal-lunar.special {
+      color: #e60000;
+      font-weight: 500;
+    }
+
+    /* 底部月份切換列 */
+    .cal-nav {
+      margin-top: 16px;
+      font-size: 0.95rem;
+    }
+
+    .cal-nav a {
+      color: #1a4fd6;
+      text-decoration: underline;
+      margin: 0 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .cal-nav a:hover {
+      color: #0d3299;
+    }
+
+    /* IP Address WHOIS 資訊卡片 */
+    #whois-container {
+      max-width: 680px;
+      margin: 20px auto 30px;
+      padding: 18px 24px;
+      background: rgba(245, 245, 245, 0.9);
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      text-align: left;
+    }
+
+    .whois-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #333;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .whois-refresh {
+      font-size: 0.85rem;
+      font-weight: normal;
+      color: #1a4fd6;
+      text-decoration: underline;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .whois-refresh:hover {
+      color: #0d3299;
+    }
+
+    .whois-list {
+      display: grid;
+      grid-template-columns: 95px 1fr;
+      row-gap: 8px;
+      column-gap: 10px;
+      font-size: 0.98rem;
+      line-height: 1.5;
+      color: #222;
+    }
+
+    .whois-label {
+      font-weight: bold;
+      color: #444;
+    }
+
+    .whois-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace, "Microsoft JhengHei", "PingFang TC";
+      word-break: break-all;
+      color: #111;
+    }
+
+    .whois-blacklist-hit {
+      color: #d90000;
+      font-weight: bold;
+    }
+
+    .whois-blacklist-clean {
+      color: #007a00;
+      font-weight: 500;
+    }
+
+    /* 手機與平板小螢幕自適應 */
+    @media (max-width: 480px) {
+      #quick-links,
+      #calendar-container,
+      #whois-container {
+        margin: 14px 10px 18px;
+        padding: 14px 12px;
+      }
+      .ql-item {
+        flex: 1 1 calc(50% - 8px);
+        min-width: 120px;
+      }
+      .ql-item a {
+        font-size: 0.88rem;
+        padding: 7px 8px;
+      }
+      .cal-weekday {
+        font-size: 0.85rem;
+      }
+      .cal-day {
+        min-height: 48px;
+        padding: 6px 1px;
+      }
+      .cal-solar {
+        font-size: 1.35rem;
+      }
+      .cal-lunar {
+        font-size: 0.68rem;
+      }
+      .whois-list {
+        grid-template-columns: 82px 1fr;
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 左側常用網站快速導覽 -->
+  <nav id="quick-links" aria-label="常用網站">
+    <div class="ql-title">Kada常用網站</div>
+    <ul class="ql-list">
+      <li class="ql-item">
+        <a href="https://blog.xkada.com/" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span>Blog</span>
+        </a>
+      </li>
+      <li class="ql-item">
+        <a href="https://memo.kada1120.com/" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>個人筆記</span>
+        </a>
+      </li>
+      <li class="ql-item">
+        <a href="https://attach.xkada.com/" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span>分享筆記</span>
+        </a>
+      </li>
+      <li class="ql-item">
+        <a href="https://tool.kada1120.com/" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span>工具箱</span>
+        </a>
+      </li>
+      <li class="ql-item">
+        <a href="https://bookmark.kada1120.com/" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+          <span>導航</span>
+        </a>
+      </li>
+      <li class="ql-item">
+        <a href="https://xkada.com/enlarge.html" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          <span>Enlarge</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <time>
+    <div class="tick-container">
+      <div class="tick">
+        <div class="tick">
+          <div class="tick">
+            <div class="tick">
+              <div class="tick">
+                <div class="tick"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div id="minute" class="hand"></div>
+    <div id="hour" class="hand"></div>
+    <div id="second" class="hand"></div>
+  </time>
+
+  <!-- 顯示今日國曆與農曆 -->
+  <div id="lunar-date"></div>
+
+  <!-- 月曆顯示區塊 -->
+  <div id="calendar-container"></div>
+
+  <!-- 當前用戶 IP Address WHOIS 區塊 -->
+  <div id="whois-container">
+    <div class="whois-header">
+      <span>IP Address WHOIS</span>
+      <a id="whois-refresh-btn" class="whois-refresh">重新查詢</a>
+    </div>
+    <div class="whois-list">
+      <div class="whois-label">IP位址:</div>
+      <div class="whois-value" id="whois-ip">查詢中...</div>
+
+      <div class="whois-label">IP國家:</div>
+      <div class="whois-value" id="whois-country">查詢中...</div>
+
+      <div class="whois-label">黑名單:</div>
+      <div class="whois-value" id="whois-blacklist">查詢中...</div>
+
+      <div class="whois-label">IP網段:</div>
+      <div class="whois-value" id="whois-range">查詢中...</div>
+
+      <div class="whois-label">ASN:</div>
+      <div class="whois-value" id="whois-asn">查詢中...</div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var hourEl = document.getElementById("hour");
+      var minuteEl = document.getElementById("minute");
+      var secondEl = document.getElementById("second");
+      var hands = document.querySelectorAll(".hand");
+      var lunarDateEl = document.getElementById("lunar-date");
+      var calendarEl = document.getElementById("calendar-container");
+
+      // 對齊目前系統秒數
+      var startNow = new Date();
+      var currentSec = startNow.getSeconds() + startNow.getMilliseconds() / 1000;
+      secondEl.style.animationDelay = "-" + currentSec.toFixed(2) + "s";
+
+      // 更新時針與分針角度
+      function updateClockHands() {
+        var now = new Date();
+        var hours = now.getHours();
+        var mins = now.getMinutes();
+
+        var hdegree = hours * 30 + (mins / 2);
+        var mdegree = mins * 6;
+
+        hourEl.style.transform = "rotate(" + hdegree + "deg)";
+        minuteEl.style.transform = "rotate(" + mdegree + "deg)";
+
+        for (var i = 0; i < hands.length; i++) {
+          hands[i].style.opacity = "1";
+        }
+      }
+
+      updateClockHands();
+      setInterval(updateClockHands, 1000);
+
+      // 簡體轉正體（繁體）輔助函數
+      function toTraditional(text) {
+        var simp = "龙马鸡猪腊闰惊蛰谷满种处节阳农历头树权妇劳动护儿党军师诞国庆万圣亲扫尘宝岁辞旧华费";
+        var trad = "龍馬雞豬臘閏驚蟄穀滿種處節陽農曆頭樹權婦勞動護兒黨軍師誕國慶萬聖親掃塵寶歲辭舊華費";
+        var result = "";
+        for (var i = 0; i < text.length; i++) {
+          var ch = text.charAt(i);
+          var idx = simp.indexOf(ch);
+          result += idx !== -1 ? trad.charAt(idx) : ch;
+        }
+        return result;
+      }
+
+      // 渲染農曆與月曆
+      if (typeof Lunar === "undefined") {
+        lunarDateEl.textContent = "無法載入農曆資料，請確認網路連線後重新整理頁面。";
+      } else {
+        var viewYear = startNow.getFullYear();
+        var viewMonth = startNow.getMonth() + 1;
+        var lastRenderedDateKey = "";
+
+        function renderCalendar(year, month) {
+          var today = new Date();
+          var tYear = today.getFullYear();
+          var tMonth = today.getMonth() + 1;
+          var tDate = today.getDate();
+
+          var weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+          var firstDay = new Date(year, month - 1, 1).getDay();
+          var daysInMonth = new Date(year, month, 0).getDate();
+
+          var html = '<div class="cal-header">' + year + '年' + month + '月</div>';
+          html += '<div class="cal-grid">';
+
+          for (var w = 0; w < 7; w++) {
+            var wClass = "cal-weekday";
+            if (w === 0) wClass += " sun";
+            if (w === 6) wClass += " sat";
+            html += '<div class="' + wClass + '">' + weekdays[w] + '</div>';
+          }
+
+          for (var empty = 0; empty < firstDay; empty++) {
+            html += '<div class="cal-day empty"></div>';
+          }
+
+          for (var d = 1; d <= daysInMonth; d++) {
+            var dow = (firstDay + d - 1) % 7;
+            var dayClass = "cal-day";
+            if (dow === 0) dayClass += " sun";
+            if (dow === 6) dayClass += " sat";
+            if (year === tYear && month === tMonth && d === tDate) {
+              dayClass += " today";
+            }
+
+            var solarDateObj = new Date(year, month - 1, d);
+            var lunar = Lunar.fromDate(solarDateObj);
+            var term = lunar.getJieQi();
+            var festivals = lunar.getFestivals();
+            var subText = "";
+            var isSpecial = false;
+
+            if (term) {
+              subText = toTraditional(term);
+              isSpecial = true;
+            } else if (festivals.length > 0) {
+              subText = toTraditional(festivals[0]);
+              isSpecial = true;
+            } else {
+              subText = toTraditional(lunar.getMonthInChinese() + "月" + lunar.getDayInChinese());
+            }
+
+            var lunarClass = isSpecial ? "cal-lunar special" : "cal-lunar";
+            html += '<div class="' + dayClass + '">' +
+                      '<div class="cal-solar">' + d + '</div>' +
+                      '<div class="' + lunarClass + '">' + subText + '</div>' +
+                    '</div>';
+          }
+
+          html += '</div>';
+          html += '<div class="cal-nav">' +
+                    '<a id="cal-prev">&lt;&lt;上一個月</a>' +
+                    '<a id="cal-curr">當前月</a>' +
+                    '<a id="cal-next">下一個月&gt;&gt;</a>' +
+                  '</div>';
+
+          calendarEl.innerHTML = html;
+        }
+
+        calendarEl.addEventListener("click", function (e) {
+          var targetId = e.target && e.target.id;
+          if (targetId === "cal-prev") {
+            viewMonth--;
+            if (viewMonth < 1) {
+              viewMonth = 12;
+              viewYear--;
+            }
+            renderCalendar(viewYear, viewMonth);
+          } else if (targetId === "cal-curr") {
+            var now = new Date();
+            viewYear = now.getFullYear();
+            viewMonth = now.getMonth() + 1;
+            renderCalendar(viewYear, viewMonth);
+          } else if (targetId === "cal-next") {
+            viewMonth++;
+            if (viewMonth > 12) {
+              viewMonth = 1;
+              viewYear++;
+            }
+            renderCalendar(viewYear, viewMonth);
+          }
+        });
+
+        function updateLunar() {
+          var now = new Date();
+          var lunar = Lunar.fromDate(now);
+
+          var solarYear = now.getFullYear();
+          var solarMonth = now.getMonth() + 1;
+          var solarDate = now.getDate();
+
+          var ganZhiYear = lunar.getYearInGanZhi();
+          var animal = lunar.getYearShengXiao();
+          var lunarMonth = lunar.getMonthInChinese();
+          var lunarDay = lunar.getDayInChinese();
+          var term = lunar.getJieQi();
+          var festivals = lunar.getFestivals();
+          var festival = festivals.length > 0 ? festivals[0] : "";
+
+          var text = solarYear + "年" + solarMonth + "月" + solarDate + "日 (" + ganZhiYear + "年-生肖" + animal + ") " + lunarMonth + "月" + lunarDay;
+
+          if (term) {
+            text += " 【" + term + "】";
+          } else if (festival) {
+            text += " 【" + festival + "】";
+          }
+
+          lunarDateEl.textContent = toTraditional(text);
+
+          var currentDateKey = solarYear + "-" + solarMonth + "-" + solarDate;
+          if (currentDateKey !== lastRenderedDateKey) {
+            lastRenderedDateKey = currentDateKey;
+            if (viewYear === solarYear && viewMonth === solarMonth) {
+              renderCalendar(viewYear, viewMonth);
+            }
+          }
+        }
+
+        renderCalendar(viewYear, viewMonth);
+        updateLunar();
+        setInterval(updateLunar, 1000);
+      }
+
+      // ==========================================
+      // 當前用戶 IP Address WHOIS 查詢模組
+      // ==========================================
+      var ipEl = document.getElementById("whois-ip");
+      var countryEl = document.getElementById("whois-country");
+      var blacklistEl = document.getElementById("whois-blacklist");
+      var rangeEl = document.getElementById("whois-range");
+      var asnEl = document.getElementById("whois-asn");
+      var refreshBtn = document.getElementById("whois-refresh-btn");
+
+      function cidrToRange(cidr) {
+        if (!cidr || cidr.indexOf("/") === -1) return cidr || "未知";
+        var parts = cidr.split("/");
+        var ip = parts[0];
+        var prefix = parseInt(parts[1], 10);
+        if (ip.indexOf(":") !== -1) return cidr;
+
+        var octets = ip.split(".");
+        if (octets.length !== 4 || isNaN(prefix) || prefix < 0 || prefix > 32) return cidr;
+
+        var ipNum = ((parseInt(octets[0], 10) << 24) |
+                     (parseInt(octets[1], 10) << 16) |
+                     (parseInt(octets[2], 10) << 8) |
+                     parseInt(octets[3], 10)) >>> 0;
+        var mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+        var startNum = (ipNum & mask) >>> 0;
+        var endNum = (startNum | (~mask >>> 0)) >>> 0;
+
+        function numToIp(num) {
+          return [
+            (num >>> 24) & 255,
+            (num >>> 16) & 255,
+            (num >>> 8) & 255,
+            num & 255
+          ].join(".");
+        }
+
+        return numToIp(startNum) + " - " + numToIp(endNum);
+      }
+
+      function querySingleDnsbl(reversedIp, zone) {
+        var queryName = reversedIp + "." + zone;
+        var cfUrl = "https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(queryName) + "&type=A";
+
+        return fetch(cfUrl, {
+          headers: { "Accept": "application/dns-json" }
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error("CF DoH error");
+            return res.json();
+          })
+          .catch(function () {
+            var googleUrl = "https://dns.google/resolve?name=" + encodeURIComponent(queryName) + "&type=A";
+            return fetch(googleUrl).then(function (res) { return res.json(); });
+          })
+          .then(function (data) {
+            if (data && data.Status === 0 && Array.isArray(data.Answer)) {
+              var validHit = data.Answer.some(function (ans) {
+                return ans.type === 1 && ans.data && ans.data.indexOf("127.255.255.") !== 0;
+              });
+              return validHit ? zone : null;
+            }
+            return null;
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+
+      function checkBlacklists(ip) {
+        if (!ip || ip.indexOf(":") !== -1) {
+          blacklistEl.className = "whois-value";
+          blacklistEl.textContent = "不適用 (IPv6)";
+          return;
+        }
+
+        var reversedIp = ip.split(".").reverse().join(".");
+        var zones = [
+          "all.s5h.net",
+          "bl.spamcop.net",
+          "b.barracudacentral.org",
+          "dnsbl-1.uceprotect.net",
+          "zen.spamhaus.org"
+        ];
+
+        Promise.all(zones.map(function (z) { return querySingleDnsbl(reversedIp, z); }))
+          .then(function (results) {
+            var hits = results.filter(function (item) { return item !== null; });
+            if (hits.length > 0) {
+              blacklistEl.className = "whois-value whois-blacklist-hit";
+              blacklistEl.textContent = hits.join(", ");
+            } else {
+              blacklistEl.className = "whois-value whois-blacklist-clean";
+              blacklistEl.textContent = "無 (未列入黑名單)";
+            }
+          });
+      }
+
+      function fetchRipeNetworkInfo(ip, fallbackNetwork, fallbackAsn) {
+        var ripeUrl = "https://stat.ripe.net/data/network-info/data.json?resource=" + encodeURIComponent(ip);
+        fetch(ripeUrl)
+          .then(function (res) { return res.json(); })
+          .then(function (json) {
+            var data = json && json.data;
+            if (data && data.prefix) {
+              rangeEl.textContent = cidrToRange(data.prefix);
+            } else {
+              rangeEl.textContent = fallbackNetwork ? cidrToRange(fallbackNetwork) : "未知";
+            }
+
+            if (data && Array.isArray(data.asns) && data.asns.length > 0) {
+              var formattedAsns = data.asns.map(function (a) {
+                var str = String(a).toUpperCase();
+                return str.indexOf("AS") === 0 ? str : "AS" + str;
+              });
+              asnEl.textContent = formattedAsns.join(",");
+            } else {
+              asnEl.textContent = fallbackAsn || "未知";
+            }
+          })
+          .catch(function () {
+            rangeEl.textContent = fallbackNetwork ? cidrToRange(fallbackNetwork) : "未知";
+            asnEl.textContent = fallbackAsn || "未知";
+          });
+      }
+
+      function loadUserWhois() {
+        ipEl.textContent = "查詢中...";
+        countryEl.textContent = "查詢中...";
+        blacklistEl.className = "whois-value";
+        blacklistEl.textContent = "查詢中...";
+        rangeEl.textContent = "查詢中...";
+        asnEl.textContent = "查詢中...";
+
+        fetch("https://api.ipify.org?format=json")
+          .then(function (res) {
+            if (!res.ok) throw new Error("ipify failed");
+            return res.json();
+          })
+          .then(function (v4Data) {
+            var ipv4 = v4Data && v4Data.ip;
+            if (!ipv4) throw new Error("no ipv4");
+            return fetch("https://ipapi.co/" + encodeURIComponent(ipv4) + "/json/")
+              .then(function (r) {
+                if (!r.ok) throw new Error("ipapi failed");
+                return r.json();
+              })
+              .then(function (geo) {
+                if (geo.error) throw new Error("ipapi rate limit");
+                return {
+                  ip: ipv4,
+                  country: geo.country_code || geo.country || "未知",
+                  network: geo.network || "",
+                  asn: geo.asn || ""
+                };
+              })
+              .catch(function () {
+                return fetch("https://ipwho.is/" + encodeURIComponent(ipv4))
+                  .then(function (r) { return r.json(); })
+                  .then(function (w) {
+                    var rawAsn = w && w.connection && w.connection.asn ? "AS" + w.connection.asn : "";
+                    return {
+                      ip: ipv4,
+                      country: (w && w.country_code) || "未知",
+                      network: "",
+                      asn: rawAsn
+                    };
+                  });
+              });
+          })
+          .catch(function () {
+            return fetch("https://ipapi.co/json/")
+              .then(function (r) { return r.json(); })
+              .then(function (geo) {
+                if (!geo || geo.error) throw new Error("fallback failed");
+                return {
+                  ip: geo.ip,
+                  country: geo.country_code || "未知",
+                  network: geo.network || "",
+                  asn: geo.asn || ""
+                };
+              })
+              .catch(function () {
+                return fetch("https://ipwho.is/")
+                  .then(function (r) { return r.json(); })
+                  .then(function (w) {
+                    var rawAsn = w && w.connection && w.connection.asn ? "AS" + w.connection.asn : "";
+                    return {
+                      ip: w.ip,
+                      country: w.country_code || "未知",
+                      network: "",
+                      asn: rawAsn
+                    };
+                  });
+              });
+          })
+          .then(function (info) {
+            if (!info || !info.ip) throw new Error("All IP lookups failed");
+            ipEl.textContent = info.ip;
+            countryEl.textContent = info.country;
+            checkBlacklists(info.ip);
+            fetchRipeNetworkInfo(info.ip, info.network, info.asn);
+          })
+          .catch(function () {
+            ipEl.textContent = "查詢失敗（請檢查網路連線或停用廣告阻擋器）";
+            countryEl.textContent = "-";
+            blacklistEl.textContent = "-";
+            rangeEl.textContent = "-";
+            asnEl.textContent = "-";
+          });
+      }
+
+      refreshBtn.addEventListener("click", loadUserWhois);
+      loadUserWhois();
+    });
+  </script>
+</body>
+</html>
