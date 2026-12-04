@@ -8,6 +8,10 @@
   
   <!-- 引入農曆計算庫 -->
   <script src="https://cdn.jsdelivr.net/npm/lunar-javascript/lunar.min.js"></script>
+  <!-- 引入中文字筆順動畫庫 (支援繁體與簡體筆畫數據) -->
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+  <!-- 引入楷體 WebFont 備援，確保跨裝置顯示標準楷書筆畫字體 -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
 
   <style>
     * {
@@ -18,26 +22,109 @@
       background: #ccc;
       text-align: center;
       margin: 0;
-      padding: 10px 0 40px;
+      padding: 16px 0 36px;
+      overflow-x: hidden;
       font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
     }
 
-    /* 左側常用網站快速導覽列 */
-    #quick-links {
+    /* 網站頂部 Header */
+    .site-header {
+      max-width: 680px;
+      margin: 4px auto 18px;
+      padding: 14px 20px;
       background: rgba(245, 245, 245, 0.92);
       border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      font-family: "Noto Serif TC", "PMingLiU", "PingFang TC", "Microsoft JhengHei", serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 5px;
+      color: #222;
+      text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    /* 左側常用網站快速導覽列（分組版） */
+    #quick-links {
+      background: rgba(245, 245, 245, 0.94);
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
       text-align: left;
     }
 
-    .ql-title {
-      font-size: 0.95rem;
+    #quick-links::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    #quick-links::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 4px;
+    }
+
+    .ql-main-title {
+      font-size: 0.98rem;
       font-weight: bold;
-      color: #333;
+      color: #222;
       padding-bottom: 8px;
       margin-bottom: 10px;
-      border-bottom: 1px solid #ddd;
+      border-bottom: 1px solid #d8d8d8;
       letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ql-pinned {
+      margin-bottom: 11px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed #d2d2d2;
+    }
+
+    .ql-pinned .ql-item a {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(26, 79, 214, 0.18);
+      font-weight: 600;
+    }
+
+    .ql-group {
+      margin-bottom: 11px;
+    }
+
+    .ql-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .ql-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+      padding: 0 2px;
+    }
+
+    .ql-group-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #444;
+      letter-spacing: 0.3px;
+    }
+
+    .ql-ip-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.7rem;
+      color: #1a4fd6;
+      background: rgba(26, 79, 214, 0.09);
+      border: 1px solid rgba(26, 79, 214, 0.2);
+      border-radius: 4px;
+      padding: 1px 5px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .ql-ip-badge:hover {
+      background: #1a4fd6;
+      color: #fff;
     }
 
     .ql-list {
@@ -46,83 +133,99 @@
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
 
     .ql-item a {
       display: flex;
       align-items: center;
-      gap: 9px;
-      padding: 8px 10px;
-      border-radius: 8px;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 7px;
       text-decoration: none;
       color: #222;
-      font-size: 0.95rem;
+      font-size: 0.88rem;
       font-weight: 500;
-      background: rgba(255, 255, 255, 0.65);
-      border: 1px solid rgba(0, 0, 0, 0.05);
-      transition: all 0.18s ease;
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      transition: all 0.16s ease;
     }
 
     .ql-item a:hover {
       background: #c2eef2;
       color: #0b3c5d;
       transform: translateX(3px);
-      border-color: rgba(26, 79, 214, 0.2);
+      border-color: rgba(26, 79, 214, 0.25);
     }
 
     .ql-item svg {
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       flex-shrink: 0;
+    }
+
+    .ql-item svg.stroke-icon {
       stroke: #1a4fd6;
     }
 
-    /* 桌面寬螢幕：固定在頁面左側 */
-    @media (min-width: 1140px) {
+    /* 桌面寬螢幕：固定在頁面左側，隨視窗高度自適應捲動 */
+    @media (min-width: 1220px) {
       #quick-links {
         position: fixed;
-        left: 28px;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 196px;
-        padding: 16px 14px;
+        left: 20px;
+        top: 18px;
+        max-height: calc(100vh - 36px);
+        overflow-y: auto;
+        width: 242px;
+        padding: 14px 12px;
         z-index: 100;
       }
     }
 
-    /* 中小螢幕 / 手機平板：自適應置頂橫向排列，避免遮擋時鐘與月曆 */
-    @media (max-width: 1139px) {
+    /* 中小螢幕 / 手機平板：自適應置頂區塊排列 */
+    @media (max-width: 1219px) {
       #quick-links {
         max-width: 680px;
-        margin: 12px auto 0;
+        margin: 0 auto 18px;
         padding: 14px 16px;
+      }
+      .ql-groups-wrapper {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px 14px;
+      }
+      .ql-group {
+        margin-bottom: 0;
+        background: rgba(255, 255, 255, 0.45);
+        padding: 10px;
+        border-radius: 9px;
+        border: 1px solid rgba(0, 0, 0, 0.05);
       }
       .ql-list {
         flex-direction: row;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 6px;
       }
       .ql-item {
-        flex: 1 1 calc(33.333% - 8px);
-        min-width: 135px;
+        flex: 1 1 calc(50% - 6px);
+        min-width: 115px;
       }
       .ql-item a:hover {
-        transform: translateY(-2px);
+        transform: translateY(-1px);
       }
     }
 
-    /* 類比時鐘外框 */
+    /* 類比時鐘外框（放大 30%：390px） */
     time {
       display: block;
       cursor: pointer;
       position: relative;
-      width: 300px;
-      height: 300px;
-      margin: 30px auto;
+      width: 390px;
+      height: 390px;
+      margin: 28px auto;
       border-radius: 50%;
       background: whitesmoke;
-      border: 10px solid #999;
+      border: 13px solid #999;
       box-sizing: content-box;
       box-shadow:
         inset 1px 2px #888,
@@ -141,17 +244,18 @@
       position: absolute;
       opacity: 0;
       transition: opacity .2s;
+      will-change: transform;
     }
 
     .tick-container {
       position: absolute;
-      left: 145px;
-      top: 15px;
+      left: 188.5px;
+      top: 19.5px;
     }
 
     .tick {
-      width: 10px;
-      height: 270px;
+      width: 13px;
+      height: 351px;
       transform-origin: center center;
       transform: rotate(30deg);
     }
@@ -161,8 +265,8 @@
       position: absolute;
       display: block;
       content: "";
-      width: 10px;
-      height: 25px;
+      width: 13px;
+      height: 32.5px;
       background: #222;
     }
 
@@ -171,47 +275,41 @@
     }
 
     #minute {
-      width: 12px;
-      height: 160px;
-      top: 15px;
+      width: 16px;
+      height: 208px;
+      top: 19.5px;
       background: rgba(20, 20, 20, 0.9);
-      left: 144px;
-      transform-origin: center 135px;
+      left: 187px;
+      transform-origin: center 175.5px;
     }
 
     #hour {
-      width: 16px;
-      height: 132px;
-      top: 50px;
+      width: 20px;
+      height: 172px;
+      top: 65px;
       background: rgba(20, 20, 20, 0.9);
-      left: 142px;
-      transform-origin: center 100px;
+      left: 185px;
+      transform-origin: center 130px;
     }
 
     #second {
-      width: 4px;
-      height: 155px;
-      top: 30px;
+      width: 5px;
+      height: 201.5px;
+      top: 39px;
       background: rgb(255, 70, 70);
-      left: 149px;
-      transform-origin: center 120px;
-      animation: seconds 60s linear infinite;
-    }
-
-    @keyframes seconds {
-      0% { transform: rotate(0); }
-      97.5%, 100% { transform: rotate(1turn); }
+      left: 192.5px;
+      transform-origin: center 156px;
     }
 
     #second:after {
       content: "";
       background: rgb(255, 70, 70);
       display: block;
-      width: 20px;
-      height: 20px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
       position: absolute;
-      left: -8px;
+      left: -10.5px;
     }
 
     /* 今日國曆與農曆文字 */
@@ -224,14 +322,18 @@
       text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.6);
     }
 
-    /* 月曆容器 */
-    #calendar-container {
+    /* 通用卡片樣式（月曆 / WHOIS / 筆順動畫 / 文字放大器） */
+    .portal-card {
       max-width: 680px;
-      margin: 20px auto 20px;
-      padding: 20px 16px;
-      background: rgba(245, 245, 245, 0.9);
+      margin: 20px auto;
+      padding: 20px 20px;
+      background: rgba(245, 245, 245, 0.92);
       border-radius: 12px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    #calendar-container {
+      padding: 20px 16px;
     }
 
     .cal-header {
@@ -319,20 +421,17 @@
 
     /* IP Address WHOIS 資訊卡片 */
     #whois-container {
-      max-width: 680px;
-      margin: 20px auto 30px;
       padding: 18px 24px;
-      background: rgba(245, 245, 245, 0.9);
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
       text-align: left;
     }
 
-    .whois-header {
+    .card-header-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 1.1rem;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 1.08rem;
       font-weight: bold;
       color: #333;
       padding-bottom: 10px;
@@ -384,21 +483,505 @@
       font-weight: 500;
     }
 
+    /* 可摺疊功能卡片控制 */
+    .collapsible-card .card-header-bar {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .collapsible-card.expanded .card-header-bar {
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .header-right-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .collapsible-card:not(.expanded) .header-controls {
+      display: none;
+    }
+
+    .collapsible-body {
+      display: none;
+    }
+
+    .collapsible-card.expanded .collapsible-body {
+      display: block;
+    }
+
+    .collapse-toggle-btn {
+      padding: 4px 11px;
+      border-radius: 6px;
+      border: 1px solid #1a4fd6;
+      background: #eef4ff;
+      color: #1a4fd6;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .collapse-toggle-btn:hover {
+      background: #1a4fd6;
+      color: #fff;
+    }
+
+    .collapsible-card.expanded .collapse-toggle-btn {
+      background: #fff;
+      border-color: #bbb;
+      color: #444;
+    }
+
+    .collapsible-card.expanded .collapse-toggle-btn:hover {
+      background: #f0f0f0;
+      border-color: #888;
+      color: #111;
+    }
+
+    /* 自訂 px 輸入框 */
+    .custom-px-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid #c5c5c5;
+      background: #fff;
+      font-size: 0.8rem;
+      color: #444;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .custom-px-wrap:focus-within {
+      border-color: #1a4fd6;
+      box-shadow: 0 0 0 2px rgba(26, 79, 214, 0.14);
+    }
+
+    #custom-size-input {
+      width: 48px;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #111;
+      text-align: right;
+      font-family: inherit;
+      padding: 0;
+    }
+
+    /* 共用按鈕與控制項樣式 */
+    .control-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: normal;
+    }
+
+    .chip-btn {
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid #c5c5c5;
+      background: #fff;
+      color: #333;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.15s;
+    }
+
+    .chip-btn:hover {
+      border-color: #1a4fd6;
+      color: #1a4fd6;
+    }
+
+    .chip-btn.active {
+      background: #1a4fd6;
+      border-color: #1a4fd6;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      padding: 8px 18px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #fff;
+      background: #1a4fd6;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover {
+      background: #133ba3;
+    }
+
+    .btn-secondary {
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #333;
+      background: #fff;
+      border: 1px solid #c5c5c5;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-secondary:hover {
+      background: #eef4ff;
+      border-color: #1a4fd6;
+      color: #1a4fd6;
+    }
+
+    .btn-secondary.active-mode {
+      background: #c2eef2;
+      border-color: #0b6e7a;
+      color: #084c54;
+      font-weight: 600;
+    }
+
+    /* ==========================================
+       中文字筆順動畫 (Chinese Stroke Order)
+       ========================================== */
+    #stroke-container {
+      padding: 18px 24px;
+      text-align: left;
+    }
+
+    .stroke-input-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #stroke-input {
+      flex: 1 1 240px;
+      padding: 9px 13px;
+      font-size: 1.15rem;
+      font-family: inherit;
+      color: #111;
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    #stroke-input:focus {
+      border-color: #1a4fd6;
+      box-shadow: 0 0 0 3px rgba(26, 79, 214, 0.14);
+    }
+
+    .stroke-toolbar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e2e2;
+    }
+
+    .stroke-toolbar.visible {
+      display: flex;
+    }
+
+    .stroke-hint {
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: #555;
+    }
+
+    #stroke-stage {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      min-height: 64px;
+    }
+
+    .stroke-empty-msg {
+      width: 100%;
+      padding: 24px 12px;
+      background: #fff;
+      border: 1px dashed #c2c2c2;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 0.92rem;
+      color: #777;
+    }
+
+    .char-card {
+      background: #fff;
+      border: 1px solid #d6d6d6;
+      border-radius: 10px;
+      padding: 10px;
+      width: 172px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .char-card-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      padding: 0 2px;
+    }
+
+    .char-label {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #222;
+    }
+
+    .char-count {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #1a4fd6;
+      background: rgba(26, 79, 214, 0.08);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    /* 米字格容器 */
+    .mizige-box {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      background: #fffdf9;
+      border: 2px solid #c94a4a;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .mizige-grid {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .char-card-actions {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .mini-btn {
+      flex: 1;
+      padding: 4px 6px;
+      font-size: 0.76rem;
+      color: #333;
+      background: #f4f6fa;
+      border: 1px solid #d0d7e2;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+
+    .mini-btn:hover {
+      background: #1a4fd6;
+      color: #fff;
+      border-color: #1a4fd6;
+    }
+
+    .char-status {
+      margin-top: 5px;
+      font-size: 0.74rem;
+      color: #666;
+      min-height: 16px;
+    }
+
+    /* ==========================================
+       內嵌文字放大器 (Text Enlarger)
+       ========================================== */
+    #enlarger-container {
+      padding: 18px 24px;
+      text-align: left;
+    }
+
+    #text-input {
+      width: 100%;
+      min-height: 96px;
+      padding: 12px 14px;
+      font-size: 1.1rem;
+      font-family: inherit;
+      line-height: 1.5;
+      color: #111;
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 9px;
+      resize: vertical;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    #text-input:focus {
+      border-color: #1a4fd6;
+      box-shadow: 0 0 0 3px rgba(26, 79, 214, 0.14);
+    }
+
+    .enlarger-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    #output-box {
+      margin-top: 14px;
+      padding: 18px 14px;
+      min-height: 110px;
+      background: #fff;
+      border: 1px dashed #c2c2c2;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    #output-text {
+      margin: 0;
+      font-family: "Helvetica Neue", Arial, -apple-system, BlinkMacSystemFont, "BiauKaiTC", "BiauKaiHK", "BiauKai", "Kaiti TC", "DFKai-SB", "標楷體", "STKaiti", "KaiTi", "LXGW WenKai TC", serif;
+      font-size: 98px;
+      font-weight: 600;
+      line-height: 1.22;
+      color: #111;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: break-word;
+    }
+
+    #output-placeholder {
+      font-size: 0.92rem;
+      color: #888;
+      user-select: none;
+    }
+
+    /* 全螢幕放大遮罩層 */
+    #fullscreen-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      z-index: 9999;
+      padding: 48px 24px 24px;
+      overflow: auto;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    #fullscreen-overlay.open {
+      display: flex;
+    }
+
+    #fullscreen-close {
+      position: fixed;
+      top: 16px;
+      right: 20px;
+      padding: 8px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #333;
+      background: #f0f0f0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #fullscreen-close:hover {
+      background: #e2e2e2;
+    }
+
+    #fullscreen-text {
+      font-family: "Helvetica Neue", Arial, -apple-system, BlinkMacSystemFont, "BiauKaiTC", "BiauKaiHK", "BiauKai", "Kaiti TC", "DFKai-SB", "標楷體", "STKaiti", "KaiTi", "LXGW WenKai TC", serif;
+      font-size: 112px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: #111;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      max-width: 100%;
+    }
+
+    /* 網站底部 Footer */
+    .site-footer {
+      max-width: 680px;
+      margin: 24px auto 0;
+      padding: 14px 20px;
+      background: rgba(245, 245, 245, 0.85);
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      font-family: "Noto Serif TC", "PMingLiU", "PingFang TC", "Microsoft JhengHei", serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 3px;
+      color: #333;
+    }
+
     /* 手機與平板小螢幕自適應 */
+    @media (max-width: 600px) {
+      .ql-groups-wrapper {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 450px) {
+      time {
+        transform: scale(0.84);
+        transform-origin: center center;
+        margin: -6px auto;
+      }
+    }
+
     @media (max-width: 480px) {
+      .site-header,
       #quick-links,
-      #calendar-container,
-      #whois-container {
-        margin: 14px 10px 18px;
+      .portal-card,
+      .site-footer {
+        margin-left: 10px;
+        margin-right: 10px;
+      }
+      .site-header {
+        font-size: 1.2rem;
+        letter-spacing: 3px;
+        padding: 12px 14px;
+      }
+      .portal-card {
         padding: 14px 12px;
       }
-      .ql-item {
-        flex: 1 1 calc(50% - 8px);
-        min-width: 120px;
-      }
       .ql-item a {
-        font-size: 0.88rem;
-        padding: 7px 8px;
+        font-size: 0.85rem;
+        padding: 6px 8px;
       }
       .cal-weekday {
         font-size: 0.85rem;
@@ -422,59 +1005,239 @@
 </head>
 
 <body>
-  <!-- 左側常用網站快速導覽 -->
+  <!-- 網站頂部 Header -->
+  <header class="site-header">遠離顛倒夢想究竟涅槃</header>
+
+  <!-- 左側常用網站快速導覽（已依服務與 VPS 節點分組） -->
   <nav id="quick-links" aria-label="常用網站">
-    <div class="ql-title">常用網站</div>
-    <ul class="ql-list">
-      <li class="ql-item">
-        <a href="https://blog.xkada.com/" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-          <span>Blog</span>
-        </a>
-      </li>
-      <li class="ql-item">
-        <a href="https://memo.kada1120.com/" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          <span>個人筆記</span>
-        </a>
-      </li>
-      <li class="ql-item">
-        <a href="https://attach.xkada.com/" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-          <span>分享筆記</span>
-        </a>
-      </li>
-      <li class="ql-item">
-        <a href="https://tool.kada1120.com/" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-          <span>工具箱</span>
-        </a>
-      </li>
-      <li class="ql-item">
-        <a href="https://bookmark.kada1120.com/" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-          <span>導航</span>
-        </a>
-      </li>
-      <li class="ql-item">
-        <a href="https://xkada.com/enlarge.html" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-          <span>放大文字</span>
-        </a>
-      </li>
-      <li class="ql-item">
-        <a href="https://books.kada1120.com/" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-          <span>看書</span>
-        </a>
-      </li>
-      <li class="ql-item">
-        <a href="https://nexterm.kada1120.com/" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-          <span>Nexterm</span>
-        </a>
-      </li>
-    </ul>
+    <div class="ql-main-title">
+      <span>常用網站</span>
+    </div>
+
+    <!-- 置頂常用網站：Google Gemini -->
+    <div class="ql-pinned">
+      <ul class="ql-list">
+        <li class="ql-item">
+          <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">
+            <!-- Google Gemini 官方四芒星漸層 Logo -->
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <defs>
+                <linearGradient id="gemini-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#4285F4"/>
+                  <stop offset="50%" stop-color="#9B72CB"/>
+                  <stop offset="100%" stop-color="#D96570"/>
+                </linearGradient>
+              </defs>
+              <path fill="url(#gemini-grad)" d="M12 2C12.3 7.4 16.6 11.7 22 12C16.6 12.3 12.3 16.6 12 22C11.7 16.6 7.4 12.3 2 12C7.4 11.7 11.7 7.4 12 2Z"/>
+            </svg>
+            <span>Google Gemini</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="ql-groups-wrapper">
+      <!-- 分組 1：雲端與託管（使用官方品牌 Logo） -->
+      <div class="ql-group">
+        <div class="ql-group-header">
+          <span class="ql-group-name">雲端與託管</span>
+        </div>
+        <ul class="ql-list">
+          <li class="ql-item">
+            <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">
+              <!-- Cloudflare 官方雲朵 Logo -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#F38020" d="M16.5 16.9H6.2c-2.2 0-4-1.8-4-4 0-2 1.5-3.7 3.5-4 .6-2.4 2.8-4.1 5.4-4.1 2.7 0 5 1.9 5.5 4.5.4-.1.8-.2 1.2-.2 2.1 0 3.8 1.7 3.8 3.9 0 2.1-1.7 3.9-3.8 3.9h-1.3z"/>
+                <path fill="#FAAD3F" d="M18.9 10.6c-.2 0-.4 0-.6.1.3.7.4 1.4.4 2.2 0 1.6-.7 3-1.8 4h2c1.7 0 3.1-1.4 3.1-3.1 0-1.8-1.4-3.2-3.1-3.2z"/>
+              </svg>
+              <span>Cloudflare</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://my.racknerd.com/clientarea.php" target="_blank" rel="noopener noreferrer">
+              <!-- RackNerd 品牌識別 Logo -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" fill="#0073E6"/>
+                <text x="12" y="15.5" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="bold" font-size="10.5">RN</text>
+              </svg>
+              <span>Racknerd</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://nerdvm.racknerd.com/home.php" target="_blank" rel="noopener noreferrer">
+              <!-- RackNerd Control Panel 品牌 Logo -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" fill="#0D47A1"/>
+                <rect x="5" y="6" width="14" height="4" rx="1" fill="#4FC3F7"/>
+                <rect x="5" y="13" width="14" height="5" rx="1" fill="#FFFFFF"/>
+                <circle cx="7.5" cy="8" r="0.9" fill="#0D47A1"/>
+                <circle cx="7.5" cy="15.5" r="0.9" fill="#0D47A1"/>
+              </svg>
+              <span>Racknerd CP</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://my.vultr.com/" target="_blank" rel="noopener noreferrer">
+              <!-- Vultr 官方幾何 V Logo -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <polygon fill="#007BFC" points="2,4 8.2,4 12,12.2 15.8,4 22,4 13.8,20 10.2,20"/>
+                <polygon fill="#0052CC" points="12,12.2 15.8,4 22,4 13.8,20 12,20"/>
+              </svg>
+              <span>Vultr</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://github.com/kada1120" target="_blank" rel="noopener noreferrer">
+              <!-- GitHub 官方 Octocat Logo -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#181717" fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+              </svg>
+              <span>Github</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 分組 2：Education -->
+      <div class="ql-group">
+        <div class="ql-group-header">
+          <span class="ql-group-name">Education</span>
+        </div>
+        <ul class="ql-list">
+          <li class="ql-item">
+            <a href="https://www.dbosco.edu.mo/templates/" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+              </svg>
+              <span>鮑思高eClass</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://www.phcsuc.edu.mo/" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 21h18"/>
+                <path d="M5 21V7l7-4 7 4v14"/>
+                <path d="M9 21v-6h6v6"/>
+              </svg>
+              <span>永援</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 分組 3：Vultr 20G NJ -->
+      <div class="ql-group">
+        <div class="ql-group-header">
+          <span class="ql-group-name">Vultr 20G NJ</span>
+          <span class="ql-ip-badge" data-ip="104.238.131.241" title="點擊複製 IP">104.238.131.241</span>
+        </div>
+        <ul class="ql-list">
+          <li class="ql-item">
+            <a href="https://blog.kada1120.com" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              <span>Blog</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://vultr.kada1120.com:8083/login/" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>管理面板 (8083)</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 分組 4：RN 10G LA -->
+      <div class="ql-group">
+        <div class="ql-group-header">
+          <span class="ql-group-name">RN 10G LA</span>
+          <span class="ql-ip-badge" data-ip="23.254.219.133" title="點擊複製 IP">23.254.219.133</span>
+        </div>
+        <ul class="ql-list">
+          <li class="ql-item">
+            <a href="https://attach.xkada.com/" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              <span>分享筆記</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://nexterm.kada1120.com" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              <span>Terminal</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://nginx.kada1120.com/" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+              <span>Nginx</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://tool.kada1120.com/" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              <span>工具箱</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 分組 5：RN 40G CHI -->
+      <div class="ql-group">
+        <div class="ql-group-header">
+          <span class="ql-group-name">RN 40G CHI</span>
+          <span class="ql-ip-badge" data-ip="172.245.86.120" title="點擊複製 IP">172.245.86.120</span>
+        </div>
+        <ul class="ql-list">
+          <li class="ql-item">
+            <a href="https://npm.macaobaby.com" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+              <span>Nginx</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://books.kada1120.com" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              <span>睇書</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://memo.kada1120.com/" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span>個人筆記</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://dockge2.kada1120.com/" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+              <span>dockge2</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 分組 6：RN 50G LA -->
+      <div class="ql-group">
+        <div class="ql-group-header">
+          <span class="ql-group-name">RN 50G LA</span>
+          <span class="ql-ip-badge" data-ip="23.254.220.141" title="點擊複製 IP">23.254.220.141</span>
+        </div>
+        <ul class="ql-list">
+          <li class="ql-item">
+            <a href="https://apps.xkada.com/" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              <span>Coolify</span>
+            </a>
+          </li>
+          <li class="ql-item">
+            <a href="https://blog.xkada.com" target="_blank" rel="noopener noreferrer">
+              <svg class="stroke-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              <span>Blog</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
   </nav>
 
   <time>
@@ -501,31 +1264,118 @@
   <div id="lunar-date"></div>
 
   <!-- 月曆顯示區塊 -->
-  <div id="calendar-container"></div>
+  <div id="calendar-container" class="portal-card"></div>
 
-  <!-- 當前用戶 IP Address WHOIS 區塊 -->
-  <div id="whois-container">
-    <div class="whois-header">
+  <!-- 當前用戶 IP Address WHOIS 區塊（預設摺疊） -->
+  <div id="whois-container" class="portal-card collapsible-card">
+    <div class="card-header-bar" data-toggle-card="whois-container">
       <span>IP Address WHOIS</span>
-      <a id="whois-refresh-btn" class="whois-refresh">重新查詢</a>
+      <div class="header-right-actions">
+        <div class="control-group header-controls">
+          <a id="whois-refresh-btn" class="whois-refresh">重新查詢</a>
+        </div>
+        <button type="button" class="collapse-toggle-btn" data-target="whois-container" aria-expanded="false">展開 ▼</button>
+      </div>
     </div>
-    <div class="whois-list">
-      <div class="whois-label">IP位址:</div>
-      <div class="whois-value" id="whois-ip">查詢中...</div>
+    <div class="collapsible-body">
+      <div class="whois-list">
+        <div class="whois-label">IP位址:</div>
+        <div class="whois-value" id="whois-ip">查詢中...</div>
 
-      <div class="whois-label">IP國家:</div>
-      <div class="whois-value" id="whois-country">查詢中...</div>
+        <div class="whois-label">IP國家:</div>
+        <div class="whois-value" id="whois-country">查詢中...</div>
 
-      <div class="whois-label">黑名單:</div>
-      <div class="whois-value" id="whois-blacklist">查詢中...</div>
+        <div class="whois-label">黑名單:</div>
+        <div class="whois-value" id="whois-blacklist">查詢中...</div>
 
-      <div class="whois-label">IP網段:</div>
-      <div class="whois-value" id="whois-range">查詢中...</div>
+        <div class="whois-label">IP網段:</div>
+        <div class="whois-value" id="whois-range">查詢中...</div>
 
-      <div class="whois-label">ASN:</div>
-      <div class="whois-value" id="whois-asn">查詢中...</div>
+        <div class="whois-label">ASN:</div>
+        <div class="whois-value" id="whois-asn">查詢中...</div>
+      </div>
     </div>
   </div>
+
+  <!-- 內嵌中文字筆順動畫 (Chinese Stroke Order Animator - 預設摺疊) -->
+  <section id="stroke-container" class="portal-card collapsible-card" aria-label="中文字筆順動畫">
+    <div class="card-header-bar" data-toggle-card="stroke-container">
+      <span>中文字筆順動畫</span>
+      <div class="header-right-actions">
+        <div class="control-group header-controls">
+          <button type="button" class="chip-btn speed-btn" data-speed="0.5">慢速</button>
+          <button type="button" class="chip-btn speed-btn active" data-speed="1">正常</button>
+          <button type="button" class="chip-btn speed-btn" data-speed="2">快速</button>
+          <button type="button" id="radical-toggle" class="chip-btn active" title="部首筆畫以紅字標示">部首標紅</button>
+        </div>
+        <button type="button" class="collapse-toggle-btn" data-target="stroke-container" aria-expanded="false">展開 ▼</button>
+      </div>
+    </div>
+
+    <div class="collapsible-body">
+      <div class="stroke-input-row">
+        <input type="text" id="stroke-input" maxlength="20" placeholder="輸入中文字（支援繁體/簡體，例如：粵華、龍、學習）...">
+        <button type="button" id="stroke-show-btn" class="btn-primary">顯示筆順</button>
+        <button type="button" id="stroke-clear-btn" class="btn-secondary">清除</button>
+      </div>
+
+      <div id="stroke-toolbar" class="stroke-toolbar">
+        <button type="button" id="stroke-replay-all" class="btn-secondary">全部重播</button>
+        <button type="button" id="stroke-loop-btn" class="btn-secondary">循環播放</button>
+        <button type="button" id="stroke-quiz-btn" class="btn-secondary">手寫描紅練習</button>
+        <button type="button" id="stroke-outline-btn" class="btn-secondary active-mode">顯示輪廓</button>
+      </div>
+
+      <div class="stroke-hint" id="stroke-hint">支援一次查詢最多 10 個中文字；點擊米字格可重播該字筆順，或切換「手寫描紅練習」直接在格內書寫。</div>
+
+      <div id="stroke-stage">
+        <div class="stroke-empty-msg">請在上方輸入中文字後按「顯示筆順」</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 內嵌文字放大器 (Text Enlarger - 預設摺疊) -->
+  <section id="enlarger-container" class="portal-card collapsible-card" aria-label="文字放大器">
+    <div class="card-header-bar" data-toggle-card="enlarger-container">
+      <span>文字放大器 (Text Enlarger)</span>
+      <div class="header-right-actions">
+        <div class="control-group header-controls">
+          <button type="button" class="chip-btn size-btn" data-size="64">64px</button>
+          <button type="button" class="chip-btn size-btn active" data-size="98">98px</button>
+          <button type="button" class="chip-btn size-btn" data-size="136">136px</button>
+          <label class="custom-px-wrap" title="自訂放大字體像素大小 (12-500px)">
+            <input type="number" id="custom-size-input" min="12" max="500" step="2" value="98" aria-label="自訂字體大小 (px)">
+            <span>px</span>
+          </label>
+        </div>
+        <button type="button" class="collapse-toggle-btn" data-target="enlarger-container" aria-expanded="false">展開 ▼</button>
+      </div>
+    </div>
+
+    <div class="collapsible-body">
+      <textarea id="text-input" placeholder="請輸入要放大的文字（支援多行換行）..."></textarea>
+
+      <div class="enlarger-actions">
+        <button type="button" id="enlarge-button" class="btn-primary">放大文字</button>
+        <button type="button" id="fullscreen-button" class="btn-secondary">全螢幕顯示</button>
+        <button type="button" id="clear-button" class="btn-secondary">清除</button>
+      </div>
+
+      <div id="output-box">
+        <span id="output-placeholder">放大後的文字將顯示於此處</span>
+        <p id="output-text" style="display: none;"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 全螢幕文字展示層 -->
+  <div id="fullscreen-overlay" role="dialog" aria-modal="true" aria-label="全螢幕放大顯示">
+    <button type="button" id="fullscreen-close">關閉全螢幕 (ESC)</button>
+    <div id="fullscreen-text"></div>
+  </div>
+
+  <!-- 網站底部 Footer -->
+  <footer class="site-footer">能力-欲望=自由</footer>
 
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -535,31 +1385,50 @@
       var hands = document.querySelectorAll(".hand");
       var lunarDateEl = document.getElementById("lunar-date");
       var calendarEl = document.getElementById("calendar-container");
+      var quickLinksEl = document.getElementById("quick-links");
 
-      // 對齊目前系統秒數
-      var startNow = new Date();
-      var currentSec = startNow.getSeconds() + startNow.getMilliseconds() / 1000;
-      secondEl.style.animationDelay = "-" + currentSec.toFixed(2) + "s";
+      // 點擊 VPS IP 標籤可一鍵複製 IP 位址
+      quickLinksEl.addEventListener("click", function (e) {
+        var badge = e.target && e.target.closest(".ql-ip-badge");
+        if (!badge) return;
+        var ipText = badge.getAttribute("data-ip");
+        if (!ipText) return;
 
-      // 更新時針與分針角度
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(ipText).then(function () {
+            badge.textContent = "已複製";
+            setTimeout(function () {
+              badge.textContent = ipText;
+            }, 1100);
+          });
+        }
+      });
+
+      // 即時對齊系統時間更新時針、分針與秒針
       function updateClockHands() {
         var now = new Date();
         var hours = now.getHours();
         var mins = now.getMinutes();
+        var secs = now.getSeconds();
+        var ms = now.getMilliseconds();
 
-        var hdegree = hours * 30 + (mins / 2);
-        var mdegree = mins * 6;
+        var exactSec = secs + ms / 1000;
+        var sdegree = exactSec * 6;
+        var mdegree = mins * 6 + exactSec * 0.1;
+        var hdegree = (hours % 12) * 30 + mins * 0.5 + secs * (0.5 / 60);
 
-        hourEl.style.transform = "rotate(" + hdegree + "deg)";
-        minuteEl.style.transform = "rotate(" + mdegree + "deg)";
+        secondEl.style.transform = "rotate(" + sdegree.toFixed(2) + "deg)";
+        minuteEl.style.transform = "rotate(" + mdegree.toFixed(2) + "deg)";
+        hourEl.style.transform = "rotate(" + hdegree.toFixed(2) + "deg)";
 
         for (var i = 0; i < hands.length; i++) {
           hands[i].style.opacity = "1";
         }
+
+        requestAnimationFrame(updateClockHands);
       }
 
-      updateClockHands();
-      setInterval(updateClockHands, 1000);
+      requestAnimationFrame(updateClockHands);
 
       // 簡體轉正體（繁體）輔助函數
       function toTraditional(text) {
@@ -575,6 +1444,7 @@
       }
 
       // 渲染農曆與月曆
+      var startNow = new Date();
       if (typeof Lunar === "undefined") {
         lunarDateEl.textContent = "無法載入農曆資料，請確認網路連線後重新整理頁面。";
       } else {
@@ -927,6 +1797,509 @@
 
       refreshBtn.addEventListener("click", loadUserWhois);
       loadUserWhois();
+
+      // ==========================================
+      // 中文字筆順動畫 (Chinese Stroke Order) 模組
+      // ==========================================
+      var strokeInput = document.getElementById("stroke-input");
+      var strokeShowBtn = document.getElementById("stroke-show-btn");
+      var strokeClearBtn = document.getElementById("stroke-clear-btn");
+      var strokeToolbar = document.getElementById("stroke-toolbar");
+      var strokeReplayAllBtn = document.getElementById("stroke-replay-all");
+      var strokeLoopBtn = document.getElementById("stroke-loop-btn");
+      var strokeQuizBtn = document.getElementById("stroke-quiz-btn");
+      var strokeOutlineBtn = document.getElementById("stroke-outline-btn");
+      var strokeStage = document.getElementById("stroke-stage");
+      var strokeHint = document.getElementById("stroke-hint");
+      var speedBtns = document.querySelectorAll(".speed-btn");
+      var radicalToggleBtn = document.getElementById("radical-toggle");
+
+      var currentStrokeSpeed = 1;
+      var highlightRadical = true;
+      var showOutlineState = true;
+      var isLooping = false;
+      var isQuizMode = false;
+      var charItems = []; // { char, writer, totalStrokes, stepIndex, statusEl }
+
+      function extractChineseChars(str) {
+        var chars = [];
+        for (var i = 0; i < str.length; i++) {
+          var code = str.charCodeAt(i);
+          if ((code >= 0x4E00 && code <= 0x9FFF) || (code >= 0x3400 && code <= 0x4DBF)) {
+            chars.push(str.charAt(i));
+            if (chars.length >= 10) break;
+          }
+        }
+        return chars;
+      }
+
+      function createMizigeSvg() {
+        return '<svg class="mizige-grid" viewBox="0 0 150 150" aria-hidden="true">' +
+          '<line x1="75" y1="0" x2="75" y2="150" stroke="#e4a5a5" stroke-width="1" stroke-dasharray="4,3"/>' +
+          '<line x1="0" y1="75" x2="150" y2="75" stroke="#e4a5a5" stroke-width="1" stroke-dasharray="4,3"/>' +
+          '<line x1="0" y1="0" x2="150" y2="150" stroke="#edd0d0" stroke-width="1" stroke-dasharray="4,4"/>' +
+          '<line x1="150" y1="0" x2="0" y2="150" stroke="#edd0d0" stroke-width="1" stroke-dasharray="4,4"/>' +
+        '</svg>';
+      }
+
+      function animateSequence(index) {
+        if (isQuizMode || index >= charItems.length) return;
+        var item = charItems[index];
+        if (!item || !item.writer) {
+          animateSequence(index + 1);
+          return;
+        }
+        item.stepIndex = item.totalStrokes;
+        item.statusEl.textContent = "筆順播放中...";
+        item.writer.animateCharacter({
+          onComplete: function () {
+            item.statusEl.textContent = "點擊格子可重播";
+            animateSequence(index + 1);
+          }
+        });
+      }
+
+      function buildStrokeStage() {
+        if (typeof HanziWriter === "undefined") {
+          strokeStage.innerHTML = '<div class="stroke-empty-msg">無法載入筆順資料庫，請確認網路連線後重新整理頁面。</div>';
+          return;
+        }
+
+        var chars = extractChineseChars(strokeInput.value);
+        charItems = [];
+        isLooping = false;
+        isQuizMode = false;
+        strokeLoopBtn.classList.remove("active-mode");
+        strokeQuizBtn.classList.remove("active-mode");
+
+        if (chars.length === 0) {
+          strokeToolbar.classList.remove("visible");
+          strokeStage.innerHTML = '<div class="stroke-empty-msg">請輸入至少一個中文字（例如：粵華、龍、學習）</div>';
+          return;
+        }
+
+        strokeToolbar.classList.add("visible");
+        strokeStage.innerHTML = "";
+
+        chars.forEach(function (ch, idx) {
+          var card = document.createElement("div");
+          card.className = "char-card";
+
+          var topBar = document.createElement("div");
+          topBar.className = "char-card-top";
+          var labelSpan = document.createElement("span");
+          labelSpan.className = "char-label";
+          labelSpan.textContent = ch;
+          var countSpan = document.createElement("span");
+          countSpan.className = "char-count";
+          countSpan.textContent = "載入中...";
+          topBar.appendChild(labelSpan);
+          topBar.appendChild(countSpan);
+
+          var box = document.createElement("div");
+          box.className = "mizige-box";
+          box.title = "點擊重播「" + ch + "」筆順";
+          box.innerHTML = createMizigeSvg();
+
+          var actions = document.createElement("div");
+          actions.className = "char-card-actions";
+          var replayBtn = document.createElement("button");
+          replayBtn.type = "button";
+          replayBtn.className = "mini-btn";
+          replayBtn.textContent = "重播";
+          var stepBtn = document.createElement("button");
+          stepBtn.type = "button";
+          stepBtn.className = "mini-btn";
+          stepBtn.textContent = "逐筆 ▶";
+          actions.appendChild(replayBtn);
+          actions.appendChild(stepBtn);
+
+          var statusEl = document.createElement("div");
+          statusEl.className = "char-status";
+          statusEl.textContent = "";
+
+          card.appendChild(topBar);
+          card.appendChild(box);
+          card.appendChild(actions);
+          card.appendChild(statusEl);
+          strokeStage.appendChild(card);
+
+          var itemObj = {
+            char: ch,
+            writer: null,
+            totalStrokes: 0,
+            stepIndex: 0,
+            statusEl: statusEl
+          };
+          charItems.push(itemObj);
+
+          var writer = HanziWriter.create(box, ch, {
+            width: 150,
+            height: 150,
+            padding: 10,
+            showOutline: showOutlineState,
+            showCharacter: false,
+            strokeAnimationSpeed: currentStrokeSpeed,
+            delayBetweenStrokes: 220,
+            delayBetweenLoops: 1400,
+            strokeColor: "#111111",
+            radicalColor: highlightRadical ? "#d90000" : "#111111",
+            outlineColor: "#d4d4d4",
+            drawingColor: "#1a4fd6",
+            drawingWidth: 7,
+            onLoadCharDataSuccess: function (data) {
+              var total = data && data.strokes ? data.strokes.length : 0;
+              itemObj.totalStrokes = total;
+              itemObj.stepIndex = total;
+              countSpan.textContent = "共 " + total + " 畫";
+              if (idx === 0) {
+                animateSequence(0);
+              }
+            },
+            onLoadCharDataError: function () {
+              countSpan.textContent = "無資料";
+              statusEl.textContent = "暫無此字筆順";
+            }
+          });
+
+          itemObj.writer = writer;
+
+          // 點擊米字格或重播按鈕：重播單字動畫
+          function replaySingle() {
+            if (!itemObj.writer) return;
+            if (isQuizMode) {
+              isQuizMode = false;
+              strokeQuizBtn.classList.remove("active-mode");
+            }
+            itemObj.stepIndex = itemObj.totalStrokes;
+            statusEl.textContent = "筆順播放中...";
+            itemObj.writer.animateCharacter({
+              onComplete: function () {
+                statusEl.textContent = "點擊格子可重播";
+              }
+            });
+          }
+
+          box.addEventListener("click", function () {
+            if (!isQuizMode) replaySingle();
+          });
+          replayBtn.addEventListener("click", replaySingle);
+
+          // 逐筆播放按鈕
+          stepBtn.addEventListener("click", function () {
+            if (!itemObj.writer || itemObj.totalStrokes === 0) return;
+            if (isQuizMode) {
+              isQuizMode = false;
+              strokeQuizBtn.classList.remove("active-mode");
+              itemObj.writer.cancelQuiz();
+            }
+            if (itemObj.stepIndex >= itemObj.totalStrokes) {
+              itemObj.stepIndex = 0;
+              itemObj.writer.hideCharacter();
+            }
+            var strokeToDraw = itemObj.stepIndex;
+            itemObj.stepIndex++;
+            statusEl.textContent = "第 " + itemObj.stepIndex + " / " + itemObj.totalStrokes + " 畫";
+            itemObj.writer.animateStroke(strokeToDraw);
+          });
+        });
+      }
+
+      strokeShowBtn.addEventListener("click", buildStrokeStage);
+      strokeInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          buildStrokeStage();
+        }
+      });
+
+      strokeClearBtn.addEventListener("click", function () {
+        strokeInput.value = "";
+        charItems = [];
+        isLooping = false;
+        isQuizMode = false;
+        strokeLoopBtn.classList.remove("active-mode");
+        strokeQuizBtn.classList.remove("active-mode");
+        strokeToolbar.classList.remove("visible");
+        strokeStage.innerHTML = '<div class="stroke-empty-msg">請在上方輸入中文字後按「顯示筆順」</div>';
+        strokeInput.focus();
+      });
+
+      strokeReplayAllBtn.addEventListener("click", function () {
+        if (charItems.length === 0) return;
+        isLooping = false;
+        isQuizMode = false;
+        strokeLoopBtn.classList.remove("active-mode");
+        strokeQuizBtn.classList.remove("active-mode");
+        charItems.forEach(function (item) {
+          if (item.writer) {
+            item.writer.cancelQuiz();
+            item.writer.hideCharacter();
+          }
+        });
+        animateSequence(0);
+      });
+
+      strokeLoopBtn.addEventListener("click", function () {
+        if (charItems.length === 0) return;
+        isLooping = !isLooping;
+        if (isLooping) {
+          isQuizMode = false;
+          strokeQuizBtn.classList.remove("active-mode");
+          strokeLoopBtn.classList.add("active-mode");
+          charItems.forEach(function (item) {
+            if (item.writer) {
+              item.writer.cancelQuiz();
+              item.statusEl.textContent = "循環播放中...";
+              item.writer.loopCharacterAnimation();
+            }
+          });
+        } else {
+          strokeLoopBtn.classList.remove("active-mode");
+          charItems.forEach(function (item) {
+            if (item.writer) {
+              item.writer.pauseAnimation();
+              item.writer.showCharacter();
+              item.statusEl.textContent = "已停止循環";
+            }
+          });
+        }
+      });
+
+      strokeQuizBtn.addEventListener("click", function () {
+        if (charItems.length === 0) return;
+        isQuizMode = !isQuizMode;
+        if (isQuizMode) {
+          isLooping = false;
+          strokeLoopBtn.classList.remove("active-mode");
+          strokeQuizBtn.classList.add("active-mode");
+          strokeHint.textContent = "手寫練習模式：請依照正確筆順在米字格內描紅書寫！";
+          charItems.forEach(function (item) {
+            if (item.writer) {
+              item.statusEl.textContent = "請依序書寫...";
+              item.writer.quiz({
+                onComplete: function (summaryData) {
+                  item.statusEl.textContent = "完成！錯誤 " + summaryData.totalMistakes + " 次";
+                }
+              });
+            }
+          });
+        } else {
+          strokeQuizBtn.classList.remove("active-mode");
+          strokeHint.textContent = "支援一次查詢最多 10 個中文字；點擊米字格可重播該字筆順，或切換「手寫描紅練習」直接在格內書寫。";
+          charItems.forEach(function (item) {
+            if (item.writer) {
+              item.writer.cancelQuiz();
+              item.writer.showCharacter();
+              item.statusEl.textContent = "點擊格子可重播";
+            }
+          });
+        }
+      });
+
+      strokeOutlineBtn.addEventListener("click", function () {
+        showOutlineState = !showOutlineState;
+        if (showOutlineState) {
+          strokeOutlineBtn.classList.add("active-mode");
+        } else {
+          strokeOutlineBtn.classList.remove("active-mode");
+        }
+        charItems.forEach(function (item) {
+          if (item.writer) {
+            if (showOutlineState) {
+              item.writer.showOutline();
+            } else {
+              item.writer.hideOutline();
+            }
+          }
+        });
+      });
+
+      for (var sp = 0; sp < speedBtns.length; sp++) {
+        speedBtns[sp].addEventListener("click", function () {
+          for (var j = 0; j < speedBtns.length; j++) {
+            speedBtns[j].classList.remove("active");
+          }
+          this.classList.add("active");
+          currentStrokeSpeed = parseFloat(this.getAttribute("data-speed")) || 1;
+          if (charItems.length > 0) {
+            buildStrokeStage();
+          }
+        });
+      }
+
+      radicalToggleBtn.addEventListener("click", function () {
+        highlightRadical = !highlightRadical;
+        if (highlightRadical) {
+          radicalToggleBtn.classList.add("active");
+        } else {
+          radicalToggleBtn.classList.remove("active");
+        }
+        charItems.forEach(function (item) {
+          if (item.writer && item.writer.updateColor) {
+            item.writer.updateColor("radicalColor", highlightRadical ? "#d90000" : "#111111");
+          }
+        });
+      });
+
+      // ==========================================
+      // 可摺疊功能卡片控制（筆順動畫 / 文字放大器）
+      // ==========================================
+      function toggleCollapsibleCard(cardId) {
+        var card = document.getElementById(cardId);
+        if (!card) return;
+        var isExpanded = card.classList.toggle("expanded");
+        var btn = card.querySelector(".collapse-toggle-btn");
+        if (btn) {
+          btn.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+          btn.textContent = isExpanded ? "收起 ▲" : "展開 ▼";
+        }
+        if (isExpanded) {
+          var firstInput = card.querySelector("input[type='text'], textarea");
+          if (firstInput) {
+            setTimeout(function () { firstInput.focus(); }, 40);
+          }
+        }
+      }
+
+      var collapseBtns = document.querySelectorAll(".collapse-toggle-btn");
+      for (var cb = 0; cb < collapseBtns.length; cb++) {
+        collapseBtns[cb].addEventListener("click", function (e) {
+          e.stopPropagation();
+          var targetId = this.getAttribute("data-target");
+          toggleCollapsibleCard(targetId);
+        });
+      }
+
+      var toggleHeaders = document.querySelectorAll("[data-toggle-card]");
+      for (var th = 0; th < toggleHeaders.length; th++) {
+        toggleHeaders[th].addEventListener("click", function (e) {
+          if (e.target && e.target.closest("button, input, label, a")) return;
+          var targetId = this.getAttribute("data-toggle-card");
+          toggleCollapsibleCard(targetId);
+        });
+      }
+
+      // ==========================================
+      // 內嵌文字放大器 (Text Enlarger) 模組
+      // ==========================================
+      var textInput = document.getElementById("text-input");
+      var enlargeButton = document.getElementById("enlarge-button");
+      var fullscreenButton = document.getElementById("fullscreen-button");
+      var clearButton = document.getElementById("clear-button");
+      var outputText = document.getElementById("output-text");
+      var outputPlaceholder = document.getElementById("output-placeholder");
+      var sizeButtons = document.querySelectorAll(".size-btn");
+      var customSizeInput = document.getElementById("custom-size-input");
+      var fullscreenOverlay = document.getElementById("fullscreen-overlay");
+      var fullscreenText = document.getElementById("fullscreen-text");
+      var fullscreenClose = document.getElementById("fullscreen-close");
+      var currentFontSize = 98;
+
+      function applyFontSize(newSize, syncInput) {
+        var parsed = parseInt(newSize, 10);
+        if (isNaN(parsed)) return;
+        if (parsed < 12) parsed = 12;
+        if (parsed > 500) parsed = 500;
+        currentFontSize = parsed;
+
+        if (syncInput && customSizeInput) {
+          customSizeInput.value = parsed;
+        }
+
+        for (var j = 0; j < sizeButtons.length; j++) {
+          var btnSize = parseInt(sizeButtons[j].getAttribute("data-size"), 10);
+          if (btnSize === parsed) {
+            sizeButtons[j].classList.add("active");
+          } else {
+            sizeButtons[j].classList.remove("active");
+          }
+        }
+
+        outputText.style.fontSize = currentFontSize + "px";
+        if (fullscreenOverlay.classList.contains("open")) {
+          fullscreenText.style.fontSize = currentFontSize + "px";
+        }
+        if (textInput.value.trim()) {
+          renderEnlargedText();
+        }
+      }
+
+      function renderEnlargedText() {
+        var val = textInput.value;
+        if (!val.trim()) {
+          outputText.style.display = "none";
+          outputPlaceholder.style.display = "inline";
+          outputText.textContent = "";
+          return;
+        }
+        outputPlaceholder.style.display = "none";
+        outputText.style.display = "block";
+        outputText.style.fontSize = currentFontSize + "px";
+        outputText.textContent = val;
+      }
+
+      enlargeButton.addEventListener("click", function () {
+        renderEnlargedText();
+        if (textInput.value.trim()) {
+          outputText.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      });
+
+      textInput.addEventListener("input", renderEnlargedText);
+
+      for (var s = 0; s < sizeButtons.length; s++) {
+        sizeButtons[s].addEventListener("click", function () {
+          var sizeVal = parseInt(this.getAttribute("data-size"), 10) || 98;
+          applyFontSize(sizeVal, true);
+        });
+      }
+
+      customSizeInput.addEventListener("input", function () {
+        var raw = parseInt(this.value, 10);
+        if (!isNaN(raw) && raw >= 12 && raw <= 500) {
+          applyFontSize(raw, false);
+        }
+      });
+
+      customSizeInput.addEventListener("change", function () {
+        var raw = parseInt(this.value, 10);
+        if (isNaN(raw)) raw = 98;
+        applyFontSize(raw, true);
+      });
+
+      clearButton.addEventListener("click", function () {
+        textInput.value = "";
+        renderEnlargedText();
+        textInput.focus();
+      });
+
+      fullscreenButton.addEventListener("click", function () {
+        var val = textInput.value;
+        if (!val.trim()) {
+          textInput.focus();
+          return;
+        }
+        fullscreenText.style.fontSize = currentFontSize + "px";
+        fullscreenText.textContent = val;
+        fullscreenOverlay.classList.add("open");
+      });
+
+      fullscreenClose.addEventListener("click", function () {
+        fullscreenOverlay.classList.remove("open");
+      });
+
+      fullscreenOverlay.addEventListener("click", function (e) {
+        if (e.target === fullscreenOverlay) {
+          fullscreenOverlay.classList.remove("open");
+        }
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && fullscreenOverlay.classList.contains("open")) {
+          fullscreenOverlay.classList.remove("open");
+        }
+      });
     });
   </script>
 </body>
