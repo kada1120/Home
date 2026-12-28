@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>五子棋大師｜多規則練習與 AI 對戰</title>
+  <style>
+    :root {
+      --bg: #f3ede2;
+      --surface: #fffdf9;
+      --surface-alt: #f7f1e6;
+      --border: #dfd2bc;
+      --text: #2c241b;
+      --text-muted: #6e5f4e;
+      --accent: #8b5a2b;
+      --accent-hover: #6e451e;
+      --danger: #c0392b;
+      --danger-bg: #fdecea;
+      --success: #27794a;
+      --success-bg: #e8f5ee;
+      --info: #1f5f8b;
+      --info-bg: #e8f2f9;
+      --shadow: 0 10px 30px rgba(44, 36, 27, 0.12);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    body {
+      background-image: radial-gradient(circle at 20% 0%, rgba(255,255,255,0.65), transparent 50%),
+                        radial-gradient(circle at 80% 100%, rgba(139,90,43,0.08), transparent 45%);
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      box-shadow: 0 4px 14px rgba(44, 36, 27, 0.05);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #d7b17c, #a6723e);
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 3px 8px rgba(44,36,27,0.18);
+    }
+
+    .brand-icon svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 1fr) 360px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Board Section */
+    .board-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-banner {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.94rem;
+    }
+
+    .status-banner.win {
+      background: var(--success-bg);
+      border-color: #b7dfc7;
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .status-banner.danger {
+      background: var(--danger-bg);
+      border-color: #f0b8b2;
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .status-banner.special {
+      background: var(--info-bg);
+      border-color: #b5d3ea;
+      color: var(--info);
+      font-weight: 600;
+    }
+
+    .turn-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+    }
+
+    .stone-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .stone-dot.black {
+      background: radial-gradient(circle at 35% 30%, #666, #111 70%);
+    }
+
+    .stone-dot.white {
+      background: radial-gradient(circle at 35% 30%, #fff, #d8d4cc 85%);
+      border: 1px solid #b5aea1;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      max-width: 660px;
+      aspect-ratio: 1 / 1;
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(56, 36, 16, 0.25), inset 0 0 0 1px rgba(255,255,255,0.2);
+      touch-action: manipulation;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .phase-bar {
+      width: 100%;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #eef5fb;
+      border: 1px solid #b8d3eb;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      color: #16486b;
+    }
+
+    .phase-bar.active {
+      display: flex;
+    }
+
+    .phase-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .board-toolbar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    /* Buttons & Inputs */
+    button, select {
+      font-family: inherit;
+      font-size: 0.9rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    button:hover:not(:disabled), select:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--surface-alt);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #a33024;
+      border-color: #a33024;
+    }
+
+    .btn-info {
+      background: var(--info);
+      color: #fff;
+      border-color: var(--info);
+    }
+
+    .btn-info:hover:not(:disabled) {
+      background: #17496b;
+      border-color: #17496b;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.84rem;
+    }
+
+    /* Sidebar Panel */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(44, 36, 27, 0.05);
+    }
+
+    .panel h2 {
+      margin: 0 0 12px 0;
+      font-size: 1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--surface-alt);
+      padding-bottom: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .form-group select {
+      width: 100%;
+    }
+
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      cursor: pointer;
+    }
+
+    .toggle-item input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Rule Summary Card */
+    .rule-card {
+      background: var(--surface-alt);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    .rule-card .rule-title {
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: var(--accent-hover);
+    }
+
+    .rule-card p {
+      margin: 0;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Move Log */
+    .move-log {
+      max-height: 180px;
+      overflow-y: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding-right: 4px;
+    }
+
+    .move-chip {
+      font-size: 0.78rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .move-chip .mini-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .move-chip .mini-dot.b { background: #1a1a1a; }
+    .move-chip .mini-dot.w { background: #fff; border: 1px solid #999; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(25, 20, 14, 0.55);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-rule-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--surface-alt);
+    }
+
+    .modal-rule-box h4 {
+      margin: 0 0 6px 0;
+      color: var(--accent-hover);
+      font-size: 1rem;
+    }
+
+    .modal-rule-box p, .modal-rule-box li {
+      margin: 4px 0;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .modal-rule-box ul {
+      margin: 6px 0 0 0;
+      padding-left: 18px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(34, 28, 22, 0.92);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 1200;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect x="4" y="4" width="24" height="24" rx="2" stroke="#5a3818" stroke-width="1.5"/>
+            <line x1="4" y1="16" x2="28" y2="16" stroke="#5a3818" stroke-width="1.2"/>
+            <line x1="16" y1="4" x2="16" y2="28" stroke="#5a3818" stroke-width="1.2"/>
+            <circle cx="11" cy="11" r="4.2" fill="#1b1b1b"/>
+            <circle cx="21" cy="21" r="4.2" fill="#fdfbf7" stroke="#999" stroke-width="0.8"/>
+          </svg>
+        </div>
+        <div>
+          <h1>五子棋大師</h1>
+          <p>普通五連勝・日規禁手・國際規則・山口規則 AI 練習場</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnRulesModal" type="button">規則說明</button>
+        <button id="btnSoundToggle" type="button">音效：開</button>
+        <button id="btnRestartTop" class="btn-primary" type="button">重新開始</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-grid">
+      <!-- Left: Chessboard -->
+      <section class="board-card">
+        <div id="statusBanner" class="status-banner">
+          <div class="turn-indicator">
+            <span id="turnDot" class="stone-dot black"></span>
+            <span id="statusText">黑方先手，請落子</span>
+          </div>
+          <div style="font-size:0.85rem;color:var(--text-muted);font-variant-numeric:tabular-nums;">
+            手數：<strong id="moveCountText" style="color:var(--text);">0</strong>
+            <span id="ruleBadge" class="badge" style="margin-left:6px;">日規</span>
+          </div>
+        </div>
+
+        <!-- Special Opening Phase Action Bar (Swap / Yamaguchi N-moves) -->
+        <div id="phaseBar" class="phase-bar">
+          <span id="phaseMessage">特殊開局階段</span>
+          <div id="phaseActions" class="phase-actions"></div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="boardCanvas" aria-label="15x15 五子棋棋盤"></canvas>
+        </div>
+
+        <div class="board-toolbar">
+          <button id="btnUndo" type="button">悔棋</button>
+          <button id="btnHint" type="button">AI 提示</button>
+          <button id="btnToggleForbidden" type="button">禁手標記：開</button>
+          <button id="btnToggleNumbers" type="button">手數顯示：關</button>
+          <button id="btnRestart" class="btn-primary" type="button">開新局</button>
+        </div>
+      </section>
+
+      <!-- Right: Settings & Info -->
+      <aside class="sidebar">
+        <div class="panel">
+          <h2>對局設定</h2>
+          <div class="form-group">
+            <label for="ruleSelect">選擇規則</label>
+            <select id="ruleSelect">
+              <option value="renju">日規（Renju 連珠禁手）</option>
+              <option value="freestyle">普通五連勝（無禁手）</option>
+              <option value="international">國際規則（三手交換＋五手兩打）</option>
+              <option value="yamaguchi">山口規則（指定打點＋三手交換）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="modeSelect">對戰模式</label>
+            <select id="modeSelect">
+              <option value="pva-black">玩家執黑 vs AI 執白</option>
+              <option value="pva-white">AI 執黑 vs 玩家執白</option>
+              <option value="pvp">雙人本機對戰</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="difficultySelect">AI 難度</label>
+            <select id="difficultySelect">
+              <option value="easy">入門（簡單）</option>
+              <option value="medium" selected>進階（中等）</option>
+              <option value="hard">高手（困難）</option>
+            </select>
+          </div>
+          <div class="rule-card" id="currentRuleCard">
+            <div class="rule-title" id="ruleCardTitle">日規（Renju 連珠禁手）</div>
+            <p id="ruleCardDesc">黑棋有禁手限制（三三、四四、長連禁手）；若同時五連與禁手，五連優先判定黑勝。白棋無禁手，長連也算勝。</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>輔助選項</h2>
+          <div class="toggle-list">
+            <label class="toggle-item">
+              <span>顯示黑棋禁手提示（紅 X）</span>
+              <input type="checkbox" id="chkForbidden" checked />
+            </label>
+            <label class="toggle-item">
+              <span>棋子顯示手數</span>
+              <input type="checkbox" id="chkNumbers" />
+            </label>
+            <label class="toggle-item">
+              <span>啟用落子與提示音效</span>
+              <input type="checkbox" id="chkSound" checked />
+            </label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>
+            <span>對局紀錄</span>
+            <span style="font-size:0.78rem;color:var(--text-muted);font-weight:500;">A–O / 1–15</span>
+          </h2>
+          <div id="moveLog" class="move-log">
+            <span style="font-size:0.84rem;color:var(--text-muted);">尚未開始落子。</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Rules Explanation Modal -->
+  <div id="rulesModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="rulesModalTitle">五子棋四種完整規則說明</h3>
+        <button id="btnCloseModal" class="btn-sm" type="button">關閉</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-rule-box">
+          <h4>1. 普通五連勝（Free-style Gomoku）</h4>
+          <p>最經典的入門規則，無任何禁手限制。</p>
+          <ul>
+            <li>黑先白後輪流在 15×15 棋盤交叉點落子。</li>
+            <li>任一方率先在橫、直、斜方向連成 <strong>5 子或以上</strong>（長連亦算勝）即獲勝。</li>
+          </ul>
+        </div>
+        <div class="modal-rule-box">
+          <h4>2. 日規（Renju 連珠禁手規則）</h4>
+          <p>為了平衡黑棋先手優勢，對黑棋施加禁手限制，白棋無禁手。</p>
+          <ul>
+            <li><strong>三三禁手</strong>：黑棋一手同時形成兩個或以上活三。</li>
+            <li><strong>四四禁手</strong>：黑棋一手同時形成兩個或以上四（活四或衝四）。</li>
+            <li><strong>長連禁手</strong>：黑棋連成 6 子或以上（不算五連，且判負）。</li>
+            <li><strong>五連優先</strong>：若黑棋一手同時形成「恰為 5 子」與禁手，以五連為優先，判定黑勝。</li>
+            <li>白棋無任何禁手，五連與長連皆算白勝。</li>
+          </ul>
+        </div>
+        <div class="modal-rule-box">
+          <h4>3. 國際規則（International Renju / RIF）</h4>
+          <p>在日規禁手基礎上加入開局平衡機制：</p>
+          <ul>
+            <li><strong>前三手開局</strong>：黑方下出第 1、2、3 手（開局建議第 1 手落天元 H8）。</li>
+            <li><strong>三手交換</strong>：第 3 手後，由白方決定是否「交換」黑白執子權。</li>
+            <li><strong>五手兩打</strong>：第 5 手黑方需在棋盤落下 <strong>2 個不同對稱形狀的候選點</strong>，再由白方從中挑選 1 個保留，其餘移除。</li>
+            <li>後續進入正常連珠對局（黑有禁手、白無禁手）。</li>
+          </ul>
+        </div>
+        <div class="modal-rule-box">
+          <h4>4. 山口規則（Yamaguchi Rule）</h4>
+          <p>世界連珠錦標賽常用規則，結合指定打點數與三手交換：</p>
+          <ul>
+            <li><strong>前三手＋指定打點數 N</strong>：假先方（黑）下出前 3 手，並指定第 5 手的打點數 <strong>N（1～5）</strong>。</li>
+            <li><strong>三手交換</strong>：假後方（白）決定是否交換黑白。</li>
+            <li><strong>五手 N 打</strong>：第 5 手黑方需依序落下 N 個不重複的候選點（畫面會顯示進度如「第 k/N 個打點」）。</li>
+            <li><strong>白方選點</strong>：白方從 N 個打點中挑選 1 個保留，其餘移除，然後進入正常連珠對局（黑有禁手、白無禁手）。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Message -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================
+       * Constants & Rule Definitions
+       * ========================================================= */
+      const SIZE = 15;
+      const EMPTY = 0;
+      const BLACK = 1;
+      const WHITE = 2;
+      const COLS = 'ABCDEFGHIJKLMNO'.split('');
+      const DIRS = [
+        [1, 0],  // horizontal
+        [0, 1],  // vertical
+        [1, 1],  // diag \
+        [1, -1]  // diag /
+      ];
+
+      const RULE_META = {
+        freestyle: {
+          badge: '普通',
+          title: '普通五連勝（Free-style Gomoku）',
+          desc: '無禁手限制，黑先白後。率先連成 5 子或以上（長連亦算勝）即獲勝，適合新手入門。',
+          hasForbidden: false
+        },
+        renju: {
+          badge: '日規',
+          title: '日規（Renju 連珠禁手）',
+          desc: '黑棋有三三、四四、長連禁手；若同時五連與禁手，五連優先判黑勝。白棋無禁手，長連也算勝。',
+          hasForbidden: true
+        },
+        international: {
+          badge: '國際',
+          title: '國際規則（RIF 三手交換＋五手兩打）',
+          desc: '前三手後白方決定是否交換黑白；第 5 手黑方需下 2 個候選點，白方挑 1 個保留。之後適用黑禁手規則。',
+          hasForbidden: true
+        },
+        yamaguchi: {
+          badge: '山口',
+          title: '山口規則（指定打點＋三手交換）',
+          desc: '前三手後指定第 5 手打點數 N（1~5），白方決定是否交換。第 5 手黑方下 N 個點，白方選 1 個保留。之後適用黑禁手規則。',
+          hasForbidden: true
+        }
+      };
+
+      /* =========================================================
+       * Sound Engine (Web Audio API - no external files)
+       * ========================================================= */
+      const Sound = {
+        ctx: null,
+        enabled: true,
+        ensureCtx() {
+          if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        playStone(isBlack) {
+          if (!this.enabled) return;
+          this.ensureCtx();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const startFreq = isBlack ? 260 : 310;
+          osc.frequency.setValueAtTime(startFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(85, now + 0.065);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        },
+        playForbidden() {
+          if (!this.enabled) return;
+          this.ensureCtx();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.setValueAtTime(140, now + 0.09);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        },
+        playWin() {
+          if (!this.enabled) return;
+          this.ensureCtx();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const t = now + i * 0.09;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.16, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.36);
+          });
+        }
+      };
+
+      /* =========================================================
+       * Game State
+       * ========================================================= */
+      const state = {
+        board: createEmptyBoard(),
+        history: [],        // [{r, c, color, num}]
+        rule: 'renju',
+        mode: 'pva-black',  // 'pva-black' | 'pva-white' | 'pvp'
+        difficulty: 'medium',
+        currentPlayer: BLACK,
+        phase: 'normal',    // 'normal' | 'yamaguchi_declare' | 'swap' | 'five_candidates' | 'five_choose'
+        declaredN: 2,       // for international (=2) or yamaguchi (1..5)
+        candidates: [],     // [{r, c}] during five_candidates / five_choose
+        gameOver: false,
+        winner: 0,
+        winLine: [],
+        winReason: '',
+        hoverCell: null,
+        hintCell: null,
+        showForbidden: true,
+        showNumbers: false,
+        forbiddenMap: new Map(), // key "r,c" => type string ('33' | '44' | 'overline')
+        aiBusy: false,
+        aiTimer: null
+      };
+
+      function createEmptyBoard() {
+        return Array.from({ length: SIZE }, () => Array(SIZE).fill(EMPTY));
+      }
+
+      function cloneBoard(b) {
+        return b.map(row => row.slice());
+      }
+
+      function keyOf(r, c) {
+        return `${r},${c}`;
+      }
+
+      function coordLabel(r, c) {
+        return `${COLS[c]}${SIZE - r}`;
+      }
+
+      function inBounds(r, c) {
+        return r >= 0 && r < SIZE && c >= 0 && c < SIZE;
+      }
+
+      function getHumanColors() {
+        if (state.mode === 'pvp') return [BLACK, WHITE];
+        if (state.mode === 'pva-black') return [BLACK];
+        return [WHITE];
+      }
+
+      function isHumanTurn(color = state.currentPlayer) {
+        return getHumanColors().includes(color);
+      }
+
+      function hasForbiddenRule() {
+        return RULE_META[state.rule].hasForbidden;
+      }
+
+      /* =========================================================
+       * Core Rule Engine: Win & Forbidden Detection (Renju)
+       * ========================================================= */
+      function getLineCells(board, r, c, dr, dc, color) {
+        let count = 1;
+        let line = [[r, c]];
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc) && board[nr][nc] === color) {
+          count++;
+          line.push([nr, nc]);
+          nr += dr; nc += dc;
+        }
+        nr = r - dr; nc = c - dc;
+        while (inBounds(nr, nc) && board[nr][nc] === color) {
+          count++;
+          line.unshift([nr, nc]);
+          nr -= dr; nc -= dc;
+        }
+        return { count, line };
+      }
+
+      function checkExactFive(board, r, c, color) {
+        for (const [dr, dc] of DIRS) {
+          const { count, line } = getLineCells(board, r, c, dr, dc, color);
+          if (count === 5) return line;
+        }
+        return null;
+      }
+
+      function checkFiveOrMore(board, r, c, color) {
+        for (const [dr, dc] of DIRS) {
+          const { count, line } = getLineCells(board, r, c, dr, dc, color);
+          if (count >= 5) return line;
+        }
+        return null;
+      }
+
+      function hasOverline(board, r, c) {
+        for (const [dr, dc] of DIRS) {
+          const { count } = getLineCells(board, r, c, dr, dc, BLACK);
+          if (count >= 6) return true;
+        }
+        return false;
+      }
+
+      // Extract a 1D string around (r,c) in direction (dr,dc) of radius 5
+      // 'B' = black, 'W' = white or out of bounds, '.' = empty
+      function getLineString(board, r, c, dr, dc, radius = 5) {
+        let s = '';
+        for (let i = -radius; i <= radius; i++) {
+          const nr = r + i * dr;
+          const nc = c + i * dc;
+          if (!inBounds(nr, nc) || board[nr][nc] === WHITE) {
+            s += 'W';
+          } else if (board[nr][nc] === BLACK) {
+            s += 'B';
+          } else {
+            s += '.';
+          }
+        }
+        return s;
+      }
+
+      // Check if black move at (r,c) creates a "four" in direction (dr,dc)
+      // Returns number of fours created along this single line (usually 0 or 1, rare 2)
+      function countFoursInDir(board, r, c, dr, dc) {
+        // Test placing BLACK at empty neighbors within 4 steps to see if it makes an exact 5
+        // (and not an overline). If there is >=1 winning empty point on this line:
+        // count distinct winning spots.
+        let fiveSpots = [];
+        for (let i = -4; i <= 4; i++) {
+          if (i === 0) continue;
+          const nr = r + i * dr;
+          const nc = c + i * dc;
+          if (!inBounds(nr, nc) || board[nr][nc] !== EMPTY) continue;
+          board[nr][nc] = BLACK;
+          const { count } = getLineCells(board, nr, nc, dr, dc, BLACK);
+          board[nr][nc] = EMPTY;
+          if (count === 5) {
+            fiveSpots.push([nr, nc]);
+          }
+        }
+        if (fiveSpots.length === 0) return 0;
+        if (fiveSpots.length >= 2) {
+          // If it's a single connected straight four (.BBBB.), that counts as 1 four.
+          // If it's two separate winning spots forming a double-four on one line (e.g. B.BBB.B),
+          // check distance between the first and last spot.
+          const [r1, c1] = fiveSpots[0];
+          const [r2, c2] = fiveSpots[fiveSpots.length - 1];
+          const dist = Math.max(Math.abs(r2 - r1), Math.abs(c2 - c1));
+          return dist >= 6 ? 2 : 1;
+        }
+        return 1;
+      }
+
+      // Check if black move at (r,c) creates an open three (活三) in direction (dr,dc)
+      // Definition: placing a black stone at some empty neighbor on this line produces
+      // a straight open four (.BBBB.) which is NOT itself a forbidden move.
+      function isOpenThreeInDir(board, r, c, dr, dc) {
+        for (let i = -4; i <= 4; i++) {
+          if (i === 0) continue;
+          const nr = r + i * dr;
+          const nc = c + i * dc;
+          if (!inBounds(nr, nc) || board[nr][nc] !== EMPTY) continue;
+          board[nr][nc] = BLACK;
+          const isStraightFour = checkStraightFour(board, nr, nc, dr, dc);
+          if (isStraightFour) {
+            // Check that (nr, nc) itself is not forbidden (simplified recursion guard)
+            const over = hasOverline(board, nr, nc);
+            board[nr][nc] = EMPTY;
+            if (!over) return true;
+          } else {
+            board[nr][nc] = EMPTY;
+          }
+        }
+        return false;
+      }
+
+      function checkStraightFour(board, r, c, dr, dc) {
+        const { count, line } = getLineCells(board, r, c, dr, dc, BLACK);
+        if (count !== 4) return false;
+        const [rStart, cStart] = line[0];
+        const [rEnd, cEnd] = line[line.length - 1];
+        const br = rStart - dr, bc = cStart - dc;
+        const ar = rEnd + dr, ac = cEnd + dc;
+        if (!inBounds(br, bc) || board[br][bc] !== EMPTY) return false;
+        if (!inBounds(ar, ac) || board[ar][ac] !== EMPTY) return false;
+        // Ensure placing at either end does not become overline (6+)
+        const br2 = br - dr, bc2 = bc - dc;
+        const ar2 = ar + dr, ac2 = ac + dc;
+        if (inBounds(br2, bc2) && board[br2][bc2] === BLACK) return false;
+        if (inBounds(ar2, ac2) && board[ar2][ac2] === BLACK) return false;
+        return true;
+      }
+
+      // Check forbidden move for BLACK at (r,c). Returns null | 'overline' | '44' | '33'
+      function getForbiddenType(board, r, c) {
+        if (!hasForbiddenRule()) return null;
+        if (board[r][c] !== EMPTY) return null;
+
+        board[r][c] = BLACK;
+        // Rule: exact five ALWAYS wins and takes priority over forbidden moves
+        if (checkExactFive(board, r, c, BLACK)) {
+          board[r][c] = EMPTY;
+          return null;
+        }
+        // Overline (6 or more)
+        if (hasOverline(board, r, c)) {
+          board[r][c] = EMPTY;
+          return 'overline';
+        }
+        // Double four (4-4)
+        let fours = 0;
+        for (const [dr, dc] of DIRS) {
+          fours += countFoursInDir(board, r, c, dr, dc);
+        }
+        if (fours >= 2) {
+          board[r][c] = EMPTY;
+          return '44';
+        }
+        // Double three (3-3)
+        let threes = 0;
+        for (const [dr, dc] of DIRS) {
+          if (isOpenThreeInDir(board, r, c, dr, dc)) threes++;
+        }
+        board[r][c] = EMPTY;
+        if (threes >= 2) return '33';
+
+        return null;
+      }
+
+      function updateForbiddenMap() {
+        state.forbiddenMap.clear();
+        if (!hasForbiddenRule() || state.gameOver) return;
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (state.board[r][c] === EMPTY) {
+              const f = getForbiddenType(state.board, r, c);
+              if (f) state.forbiddenMap.set(keyOf(r, c), f);
+            }
+          }
+        }
+      }
+
+      /* =========================================================
+       * Heuristic AI with Candidate Pruning & Alpha-Beta Search
+       * ========================================================= */
+      function evaluateLinePattern(count, openEnds) {
+        if (count >= 5) return 1000000;
+        if (count === 4) {
+          if (openEnds === 2) return 120000;
+          if (openEnds === 1) return 18000;
+          return 0;
+        }
+        if (count === 3) {
+          if (openEnds === 2) return 10000;
+          if (openEnds === 1) return 1200;
+          return 0;
+        }
+        if (count === 2) {
+          if (openEnds === 2) return 900;
+          if (openEnds === 1) return 120;
+          return 0;
+        }
+        if (count === 1 && openEnds === 2) return 20;
+        return 0;
+      }
+
+      function evaluatePoint(board, r, c, color) {
+        let total = 0;
+        board[r][c] = color;
+        for (const [dr, dc] of DIRS) {
+          let count = 1;
+          let openEnds = 0;
+
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc) && board[nr][nc] === color) {
+            count++; nr += dr; nc += dc;
+          }
+          if (inBounds(nr, nc) && board[nr][nc] === EMPTY) openEnds++;
+
+          nr = r - dr; nc = c - dc;
+          while (inBounds(nr, nc) && board[nr][nc] === color) {
+            count++; nr -= dr; nc -= dc;
+          }
+          if (inBounds(nr, nc) && board[nr][nc] === EMPTY) openEnds++;
+
+          if (color === BLACK && hasForbiddenRule() && count >= 6) {
+            board[r][c] = EMPTY;
+            return -500000;
+          }
+          total += evaluateLinePattern(count, openEnds);
+        }
+        board[r][c] = EMPTY;
+        // Center bias
+        const distCenter = Math.abs(r - 7) + Math.abs(c - 7);
+        total += (14 - distCenter) * 3;
+        return total;
+      }
+
+      function getCandidateMoves(board, radius = 2, maxCount = 14) {
+        const hasStone = state.history.length > 0 || state.candidates.length > 0;
+        if (!hasStone) return [[7, 7]];
+        const seen = new Set();
+        const moves = [];
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (board[r][c] !== EMPTY) {
+              for (let dr = -radius; dr <= radius; dr++) {
+                for (let dc = -radius; dc <= radius; dc++) {
+                  const nr = r + dr, nc = c + dc;
+                  if (inBounds(nr, nc) && board[nr][nc] === EMPTY) {
+                    const k = keyOf(nr, nc);
+                    if (!seen.has(k)) {
+                      seen.add(k);
+                      moves.push([nr, nc]);
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        return moves.slice(0, Math.max(maxCount, moves.length));
+      }
+
+      function scoreMoveHeuristic(board, r, c, color) {
+        const opp = color === BLACK ? WHITE : BLACK;
+        if (color === BLACK && hasForbiddenRule() && getForbiddenType(board, r, c)) {
+          return -99999999;
+        }
+        const atk = evaluatePoint(board, r, c, color);
+        const def = evaluatePoint(board, r, c, opp);
+        // Slightly prioritize immediate winning/blocking moves
+        if (atk >= 1000000) return atk * 10;
+        if (def >= 1000000) return def * 5;
+        return atk * 1.15 + def;
+      }
+
+      function evaluateBoard(board, perspective) {
+        const opp = perspective === BLACK ? WHITE : BLACK;
+        let score = 0;
+        const candidates = getCandidateMoves(board, 1, 24);
+        for (const [r, c] of candidates) {
+          const sMy = evaluatePoint(board, r, c, perspective);
+          const sOp = evaluatePoint(board, r, c, opp);
+          if (sMy > score) score = Math.max(score, sMy * 0.9);
+          score += (sMy * 0.08 - sOp * 0.09);
+        }
+        return score;
+      }
+
+      function alphaBeta(board, depth, alpha, beta, maximizing, aiColor, currColor) {
+        if (depth === 0) return evaluateBoard(board, aiColor);
+
+        const rawMoves = getCandidateMoves(board, 2, 16);
+        const scored = [];
+        for (const [r, c] of rawMoves) {
+          if (currColor === BLACK && hasForbiddenRule() && getForbiddenType(board, r, c)) continue;
+          const sc = scoreMoveHeuristic(board, r, c, currColor);
+          scored.push({ r, c, sc });
+        }
+        scored.sort((a, b) => b.sc - a.sc);
+        const limited = scored.slice(0, 8);
+        if (limited.length === 0) return 0;
+
+        const nextColor = currColor === BLACK ? WHITE : BLACK;
+        if (maximizing) {
+          let best = -Infinity;
+          for (const m of limited) {
+            board[m.r][m.c] = currColor;
+            const win = hasForbiddenRule() && currColor === BLACK
+              ? checkExactFive(board, m.r, m.c, currColor)
+              : checkFiveOrMore(board, m.r, m.c, currColor);
+            if (win) {
+              board[m.r][m.c] = EMPTY;
+              return 5000000 + depth * 1000;
+            }
+            const val = alphaBeta(board, depth - 1, alpha, beta, false, aiColor, nextColor);
+            board[m.r][m.c] = EMPTY;
+            if (val > best) best = val;
+            if (val > alpha) alpha = val;
+            if (beta <= alpha) break;
+          }
+          return best;
+        } else {
+          let best = Infinity;
+          for (const m of limited) {
+            board[m.r][m.c] = currColor;
+            const win = hasForbiddenRule() && currColor === BLACK
+              ? checkExactFive(board, m.r, m.c, currColor)
+              : checkFiveOrMore(board, m.r, m.c, currColor);
+            if (win) {
+              board[m.r][m.c] = EMPTY;
+              return -5000000 - depth * 1000;
+            }
+            const val = alphaBeta(board, depth - 1, alpha, beta, true, aiColor, nextColor);
+            board[m.r][m.c] = EMPTY;
+            if (val < best) best = val;
+            if (val < beta) beta = val;
+            if (beta <= alpha) break;
+          }
+          return best;
+        }
+      }
+
+      function computeBestMove(board, color, difficulty = state.difficulty) {
+        if (state.history.length === 0) return [7, 7];
+
+        const rawMoves = getCandidateMoves(board, 2, 24);
+        const valid = [];
+        for (const [r, c] of rawMoves) {
+          if (color === BLACK && hasForbiddenRule() && getForbiddenType(board, r, c)) continue;
+          const sc = scoreMoveHeuristic(board, r, c, color);
+          valid.push({ r, c, sc });
+        }
+        if (valid.length === 0) {
+          // Fallback: any empty cell
+          for (let r = 0; r < SIZE; r++) {
+            for (let c = 0; c < SIZE; c++) {
+              if (board[r][c] === EMPTY) return [r, c];
+            }
+          }
+          return null;
+        }
+
+        valid.sort((a, b) => b.sc - a.sc);
+
+        // Easy: pick randomly from top 4 moves
+        if (difficulty === 'easy') {
+          const pool = valid.slice(0, Math.min(4, valid.length));
+          return [pool[Math.floor(Math.random() * pool.length)].r, pool[Math.floor(Math.random() * pool.length)].c];
+        }
+
+        // Immediate win / block check
+        if (valid[0].sc >= 4000000) return [valid[0].r, valid[0].c];
+
+        // Medium: top heuristic + shallow check
+        const searchDepth = difficulty === 'hard' ? 2 : 1;
+        const branch = valid.slice(0, difficulty === 'hard' ? 8 : 5);
+        const opp = color === BLACK ? WHITE : BLACK;
+        const bCopy = cloneBoard(board);
+        let bestMove = branch[0];
+        let bestVal = -Infinity;
+
+        for (const m of branch) {
+          bCopy[m.r][m.c] = color;
+          const val = alphaBeta(bCopy, searchDepth - 1, -Infinity, Infinity, false, color, opp);
+          bCopy[m.r][m.c] = EMPTY;
+          const combined = val + m.sc * 0.1;
+          if (combined > bestVal) {
+            bestVal = combined;
+            bestMove = m;
+          }
+        }
+        return [bestMove.r, bestMove.c];
+      }
+
+      /* =========================================================
+       * Canvas Rendering
+       * ========================================================= */
+      const canvas = document.getElementById('boardCanvas');
+      const ctx = canvas.getContext('2d');
+      let boardMetrics = { size: 600, padding: 34, cell: 38 };
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const s = Math.max(280, Math.floor(rect.width));
+        canvas.width = s * dpr;
+        canvas.height = s * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const padding = Math.max(24, s * 0.06);
+        const cell = (s - padding * 2) / (SIZE - 1);
+        boardMetrics = { size: s, padding, cell };
+        drawBoard();
+      }
+
+      function gridToPixel(r, c) {
+        const { padding, cell } = boardMetrics;
+        return { x: padding + c * cell, y: padding + r * cell };
+      }
+
+      function pixelToGrid(x, y) {
+        const { padding, cell } = boardMetrics;
+        const c = Math.round((x - padding) / cell);
+        const r = Math.round((y - padding) / cell);
+        if (inBounds(r, c)) return { r, c };
+        return null;
+      }
+
+      function drawBoard() {
+        const { size, padding, cell } = boardMetrics;
+
+        // Wood background gradient
+        const wood = ctx.createLinearGradient(0, 0, size, size);
+        wood.addColorStop(0, '#e3be86');
+        wood.addColorStop(0.5, '#d8af72');
+        wood.addColorStop(1, '#c89b5a');
+        ctx.fillStyle = wood;
+        ctx.fillRect(0, 0, size, size);
+
+        // Subtle wood grain lines
+        ctx.save();
+        ctx.strokeStyle = 'rgba(110, 72, 28, 0.08)';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < size; i += 9) {
+          ctx.beginPath();
+          ctx.moveTo(0, i);
+          ctx.bezierCurveTo(size * 0.3, i + Math.sin(i * 0.05) * 6, size * 0.7, i - Math.cos(i * 0.04) * 6, size, i + 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Grid lines
+        ctx.strokeStyle = '#4e351c';
+        ctx.lineWidth = 1.1;
+        for (let i = 0; i < SIZE; i++) {
+          const p = padding + i * cell;
+          ctx.beginPath();
+          ctx.moveTo(padding, p);
+          ctx.lineTo(size - padding, p);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(p, padding);
+          ctx.lineTo(p, size - padding);
+          ctx.stroke();
+        }
+
+        // Outer border thicker
+        ctx.lineWidth = 2;
+        ctx.strokeRect(padding, padding, (SIZE - 1) * cell, (SIZE - 1) * cell);
+
+        // Star points (Hoshi)
+        const stars = [[3,3],[3,11],[7,7],[11,3],[11,11]];
+        ctx.fillStyle = '#3b2612';
+        for (const [r, c] of stars) {
+          const { x, y } = gridToPixel(r, c);
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(2.6, cell * 0.095), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Coordinates A-O and 1-15
+        ctx.fillStyle = '#5a3d1f';
+        ctx.font = `600 ${Math.max(9, cell * 0.29)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < SIZE; i++) {
+          const px = padding + i * cell;
+          ctx.fillText(COLS[i], px, padding * 0.45);
+          ctx.fillText(COLS[i], px, size - padding * 0.45);
+          const py = padding + i * cell;
+          ctx.fillText(String(SIZE - i), padding * 0.44, py);
+          ctx.fillText(String(SIZE - i), size - padding * 0.44, py);
+        }
+
+        // Forbidden move markers (red X)
+        if (state.showForbidden && hasForbiddenRule() && !state.gameOver && (state.currentPlayer === BLACK || state.phase === 'five_candidates')) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(192, 57, 43, 0.82)';
+          ctx.lineWidth = Math.max(1.8, cell * 0.065);
+          const rad = cell * 0.22;
+          for (const [k] of state.forbiddenMap) {
+            const [r, c] = k.split(',').map(Number);
+            if (state.board[r][c] !== EMPTY) continue;
+            const { x, y } = gridToPixel(r, c);
+            ctx.beginPath();
+            ctx.moveTo(x - rad, y - rad);
+            ctx.lineTo(x + rad, y + rad);
+            ctx.moveTo(x + rad, y - rad);
+            ctx.lineTo(x - rad, y + rad);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Hint highlight
+        if (state.hintCell && !state.gameOver && state.board[state.hintCell.r][state.hintCell.c] === EMPTY) {
+          const { x, y } = gridToPixel(state.hintCell.r, state.hintCell.c);
+          ctx.save();
+          ctx.strokeStyle = '#1f7a8c';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(x, y, cell * 0.36, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(31, 122, 140, 0.22)';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Candidate stones for 5th move (international / yamaguchi)
+        if (state.candidates.length > 0) {
+          state.candidates.forEach((pt, idx) => {
+            const { x, y } = gridToPixel(pt.r, pt.c);
+            const sr = cell * 0.43;
+            ctx.save();
+            ctx.globalAlpha = 0.86;
+            const grad = ctx.createRadialGradient(x - sr * 0.3, y - sr * 0.3, sr * 0.1, x, y, sr);
+            grad.addColorStop(0, '#555');
+            grad.addColorStop(1, '#111');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, y, sr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#38a1db';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#fff';
+            ctx.font = `700 ${Math.max(10, cell * 0.34)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String.fromCharCode(65 + idx), x, y + 0.5);
+            ctx.restore();
+          });
+        }
+
+        // Stones
+        const lastMove = state.history[state.history.length - 1];
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            const color = state.board[r][c];
+            if (color === EMPTY) continue;
+            drawStone(r, c, color, lastMove && lastMove.r === r && lastMove.c === c);
+          }
+        }
+
+        // Move numbers
+        if (state.showNumbers) {
+          for (const mv of state.history) {
+            const { x, y } = gridToPixel(mv.r, mv.c);
+            ctx.fillStyle = mv.color === BLACK ? '#f5f5f5' : '#1f1f1f';
+            ctx.font = `700 ${Math.max(9, cell * 0.32)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(mv.num), x, y + 0.5);
+          }
+        }
+
+        // Win line highlight
+        if (state.winLine.length >= 5) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(231, 76, 60, 0.9)';
+          ctx.lineWidth = Math.max(3.5, cell * 0.14);
+          ctx.lineCap = 'round';
+          const p1 = gridToPixel(state.winLine[0][0], state.winLine[0][1]);
+          const p2 = gridToPixel(state.winLine[state.winLine.length - 1][0], state.winLine[state.winLine.length - 1][1]);
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Hover ghost stone
+        if (state.hoverCell && !state.gameOver && !state.aiBusy &&
+            (state.phase === 'normal' || state.phase === 'five_candidates') &&
+            isHumanTurn()) {
+          const { r, c } = state.hoverCell;
+          if (state.board[r][c] === EMPTY && !state.candidates.some(p => p.r === r && p.c === c)) {
+            const { x, y } = gridToPixel(r, c);
+            const sr = cell * 0.42;
+            ctx.save();
+            ctx.globalAlpha = 0.38;
+            ctx.fillStyle = state.currentPlayer === BLACK ? '#111' : '#fff';
+            ctx.beginPath();
+            ctx.arc(x, y, sr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+
+      function drawStone(r, c, color, isLast) {
+        const { x, y } = gridToPixel(r, c);
+        const sr = boardMetrics.cell * 0.44;
+
+        // Shadow
+        ctx.save();
+        ctx.fillStyle = 'rgba(25, 16, 8, 0.32)';
+        ctx.beginPath();
+        ctx.arc(x + 1.8, y + 2.4, sr * 0.98, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Stone gradient
+        const grad = ctx.createRadialGradient(x - sr * 0.32, y - sr * 0.32, sr * 0.08, x, y, sr);
+        if (color === BLACK) {
+          grad.addColorStop(0, '#6a6a6a');
+          grad.addColorStop(0.35, '#2b2b2b');
+          grad.addColorStop(1, '#0d0d0d');
+        } else {
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.7, '#ece8e0');
+          grad.addColorStop(1, '#c5bfb4');
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, sr, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (color === WHITE) {
+          ctx.strokeStyle = 'rgba(130, 120, 105, 0.55)';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Last move indicator dot (if numbers are off)
+        if (isLast && !state.showNumbers) {
+          ctx.fillStyle = '#e74c3c';
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(3, sr * 0.22), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      /* =========================================================
+       * Game Flow & Special Opening Rules (International / Yamaguchi)
+       * ========================================================= */
+      function resetGame() {
+        if (state.aiTimer) clearTimeout(state.aiTimer);
+        state.board = createEmptyBoard();
+        state.history = [];
+        state.currentPlayer = BLACK;
+        state.phase = 'normal';
+        state.declaredN = state.rule === 'international' ? 2 : 2;
+        state.candidates = [];
+        state.gameOver = false;
+        state.winner = 0;
+        state.winLine = [];
+        state.winReason = '';
+        state.hintCell = null;
+        state.aiBusy = false;
+
+        updateRuleCard();
+        updateForbiddenMap();
+        renderUI();
+        drawBoard();
+        maybeTriggerAI();
+      }
+
+      function applyMove(r, c, color) {
+        if (state.gameOver) return false;
+        if (!inBounds(r, c) || state.board[r][c] !== EMPTY) return false;
+
+        // Check forbidden move for BLACK
+        if (color === BLACK && hasForbiddenRule()) {
+          const fType = getForbiddenType(state.board, r, c);
+          if (fType) {
+            Sound.playForbidden();
+            const label = fType === 'overline' ? '長連禁手' : (fType === '44' ? '四四禁手' : '三三禁手');
+            showToast(`此處為黑棋「${label}」，無法落子！`);
+            return false;
+          }
+        }
+
+        state.hintCell = null;
+        state.board[r][c] = color;
+        state.history.push({ r, c, color, num: state.history.length + 1 });
+        Sound.playStone(color === BLACK);
+
+        // Check win
+        const winLine = (hasForbiddenRule() && color === BLACK)
+          ? checkExactFive(state.board, r, c, color)
+          : checkFiveOrMore(state.board, r, c, color);
+
+        if (winLine) {
+          state.gameOver = true;
+          state.winner = color;
+          state.winLine = winLine;
+          state.winReason = color === BLACK ? '黑棋五連獲勝！' : '白棋五連獲勝！';
+          Sound.playWin();
+          updateForbiddenMap();
+          renderUI();
+          drawBoard();
+          return true;
+        }
+
+        // Check draw
+        if (state.history.length >= SIZE * SIZE) {
+          state.gameOver = true;
+          state.winner = 0;
+          state.winReason = '棋盤已滿，雙方平手！';
+          updateForbiddenMap();
+          renderUI();
+          drawBoard();
+          return true;
+        }
+
+        // Transition opening phases for International & Yamaguchi
+        const moveCount = state.history.length;
+        if (moveCount === 3 && state.rule === 'international') {
+          state.currentPlayer = WHITE;
+          state.declaredN = 2;
+          state.phase = 'swap';
+        } else if (moveCount === 3 && state.rule === 'yamaguchi') {
+          state.currentPlayer = BLACK;
+          state.phase = 'yamaguchi_declare';
+        } else if (moveCount === 4 && (state.rule === 'international' || state.rule === 'yamaguchi')) {
+          state.currentPlayer = BLACK;
+          state.phase = 'five_candidates';
+          state.candidates = [];
+        } else {
+          state.currentPlayer = color === BLACK ? WHITE : BLACK;
+          state.phase = 'normal';
+        }
+
+        updateForbiddenMap();
+        renderUI();
+        drawBoard();
+        maybeTriggerAI();
+        return true;
+      }
+
+      function addFifthCandidate(r, c) {
+        if (!inBounds(r, c) || state.board[r][c] !== EMPTY) return;
+        if (state.candidates.some(p => p.r === r && p.c === c)) {
+          showToast('此候選點已選過，請選擇其他位置');
+          return;
+        }
+        if (hasForbiddenRule()) {
+          const fType = getForbiddenType(state.board, r, c);
+          if (fType) {
+            Sound.playForbidden();
+            showToast('候選打點不可為黑棋禁手位置');
+            return;
+          }
+        }
+        state.candidates.push({ r, c });
+        Sound.playStone(true);
+
+        if (state.candidates.length >= state.declaredN) {
+          state.phase = 'five_choose';
+          state.currentPlayer = WHITE;
+          showToast(`已完成 ${state.declaredN} 個打點，請白方選擇保留其中一點`);
+        }
+        renderUI();
+        drawBoard();
+        maybeTriggerAI();
+      }
+
+      function chooseFifthCandidate(idx) {
+        if (state.phase !== 'five_choose') return;
+        const chosen = state.candidates[idx];
+        if (!chosen) return;
+        state.candidates = [];
+        state.phase = 'normal';
+        state.currentPlayer = BLACK;
+        applyMove(chosen.r, chosen.c, BLACK);
+      }
+
+      function handleSwapDecision(doSwap) {
+        if (state.phase !== 'swap') return;
+        if (doSwap) {
+          // Flip player's color if playing vs AI
+          if (state.mode === 'pva-black') state.mode = 'pva-white';
+          else if (state.mode === 'pva-white') state.mode = 'pva-black';
+          document.getElementById('modeSelect').value = state.mode;
+          showToast('已交換黑白執子權！');
+        } else {
+          showToast('不交換，繼續由原方執白。');
+        }
+        state.phase = 'normal';
+        state.currentPlayer = WHITE;
+        renderUI();
+        drawBoard();
+        maybeTriggerAI();
+      }
+
+      function handleYamaguchiDeclare(n) {
+        state.declaredN = n;
+        state.phase = 'swap';
+        state.currentPlayer = WHITE;
+        showToast(`已指定第 5 手打點數 N = ${n}，請白方決定是否交換`);
+        renderUI();
+        drawBoard();
+        maybeTriggerAI();
+      }
+
+      /* =========================================================
+       * AI Turn Orchestration
+       * ========================================================= */
+      function maybeTriggerAI() {
+        if (state.gameOver || state.mode === 'pvp') return;
+        if (isHumanTurn(state.currentPlayer)) return;
+        if (state.aiBusy) return;
+
+        state.aiBusy = true;
+        renderUI();
+
+        state.aiTimer = setTimeout(() => {
+          state.aiBusy = false;
+          if (state.gameOver) return;
+
+          if (state.phase === 'yamaguchi_declare') {
+            handleYamaguchiDeclare(2);
+            return;
+          }
+          if (state.phase === 'swap') {
+            // Simple evaluation: swap occasionally or if center strongly favors black
+            const doSwap = Math.random() < 0.35;
+            handleSwapDecision(doSwap);
+            return;
+          }
+          if (state.phase === 'five_candidates') {
+            const bCopy = cloneBoard(state.board);
+            while (state.candidates.length < state.declaredN) {
+              for (const p of state.candidates) bCopy[p.r][p.c] = BLACK;
+              const mv = computeBestMove(bCopy, BLACK, state.difficulty === 'easy' ? 'easy' : 'medium');
+              if (!mv) break;
+              bCopy[mv[0]][mv[1]] = BLACK;
+              state.candidates.push({ r: mv[0], c: mv[1] });
+            }
+            Sound.playStone(true);
+            state.phase = 'five_choose';
+            state.currentPlayer = WHITE;
+            renderUI();
+            drawBoard();
+            maybeTriggerAI();
+            return;
+          }
+          if (state.phase === 'five_choose') {
+            // Pick the candidate with lowest black heuristic score (best for white)
+            let bestIdx = 0;
+            let bestBlackScore = Infinity;
+            state.candidates.forEach((pt, idx) => {
+              const sc = evaluatePoint(state.board, pt.r, pt.c, BLACK);
+              if (sc < bestBlackScore) {
+                bestBlackScore = sc;
+                bestIdx = idx;
+              }
+            });
+            chooseFifthCandidate(bestIdx);
+            return;
+          }
+
+          // Normal move
+          const mv = computeBestMove(state.board, state.currentPlayer);
+          if (mv) {
+            applyMove(mv[0], mv[1], state.currentPlayer);
+          }
+        }, 280);
+      }
+
+      /* =========================================================
+       * Undo & Hint
+       * ========================================================= */
+      function undoMove() {
+        if (state.aiTimer) clearTimeout(state.aiTimer);
+        state.aiBusy = false;
+        state.hintCell = null;
+
+        if (state.phase === 'five_candidates' || state.phase === 'five_choose') {
+          state.candidates = [];
+          state.phase = 'five_candidates';
+          state.currentPlayer = BLACK;
+          renderUI();
+          drawBoard();
+          return;
+        }
+
+        if (state.history.length === 0) return;
+
+        const steps = (state.mode !== 'pvp' && state.history.length >= 2 && !state.gameOver) ? 2 : 1;
+        for (let i = 0; i < steps; i++) {
+          const last = state.history.pop();
+          if (!last) break;
+          state.board[last.r][last.c] = EMPTY;
+          state.currentPlayer = last.color;
+        }
+        state.gameOver = false;
+        state.winner = 0;
+        state.winLine = [];
+        state.winReason = '';
+        state.phase = 'normal';
+
+        updateForbiddenMap();
+        renderUI();
+        drawBoard();
+      }
+
+      function showHint() {
+        if (state.gameOver || state.aiBusy) return;
+        const mv = computeBestMove(state.board, state.currentPlayer, 'hard');
+        if (mv) {
+          state.hintCell = { r: mv[0], c: mv[1] };
+          showToast(`AI 推薦落子：${coordLabel(mv[0], mv[1])}`);
+          drawBoard();
+        }
+      }
+
+      /* =========================================================
+       * UI Rendering
+       * ========================================================= */
+      const elStatusBanner = document.getElementById('statusBanner');
+      const elTurnDot = document.getElementById('turnDot');
+      const elStatusText = document.getElementById('statusText');
+      const elMoveCount = document.getElementById('moveCountText');
+      const elRuleBadge = document.getElementById('ruleBadge');
+      const elPhaseBar = document.getElementById('phaseBar');
+      const elPhaseMsg = document.getElementById('phaseMessage');
+      const elPhaseActions = document.getElementById('phaseActions');
+      const elMoveLog = document.getElementById('moveLog');
+
+      function updateRuleCard() {
+        const meta = RULE_META[state.rule];
+        elRuleBadge.textContent = meta.badge;
+        document.getElementById('ruleCardTitle').textContent = meta.title;
+        document.getElementById('ruleCardDesc').textContent = meta.desc;
+      }
+
+      function renderUI() {
+        elMoveCount.textContent = String(state.history.length);
+        elTurnDot.className = 'stone-dot ' + (state.currentPlayer === BLACK ? 'black' : 'white');
+        elStatusBanner.className = 'status-banner';
+
+        if (state.gameOver) {
+          elStatusBanner.classList.add('win');
+          elStatusText.textContent = state.winReason;
+        } else if (state.aiBusy) {
+          elStatusText.textContent = (state.currentPlayer === BLACK ? '黑方' : '白方') + ' AI 思考中…';
+        } else if (state.phase === 'yamaguchi_declare') {
+          elStatusBanner.classList.add('special');
+          elStatusText.textContent = '山口規則：請假先方（黑）指定第 5 手打點數 N';
+        } else if (state.phase === 'swap') {
+          elStatusBanner.classList.add('special');
+          elStatusText.textContent = '三手交換：請白方決定是否交換黑白';
+        } else if (state.phase === 'five_candidates') {
+          elStatusBanner.classList.add('special');
+          elStatusText.textContent = `五手 ${state.declaredN} 打：請選擇第 ${state.candidates.length + 1}/${state.declaredN} 個打點`;
+        } else if (state.phase === 'five_choose') {
+          elStatusBanner.classList.add('special');
+          elStatusText.textContent = '請白方從候選點中選擇 1 個保留';
+        } else {
+          const side = state.currentPlayer === BLACK ? '黑方' : '白方';
+          elStatusText.textContent = `輪到${side}落子`;
+        }
+
+        // Phase bar
+        elPhaseActions.innerHTML = '';
+        if (!state.gameOver && state.phase === 'yamaguchi_declare' && isHumanTurn(BLACK)) {
+          elPhaseBar.classList.add('active');
+          elPhaseMsg.textContent = '請選擇第 5 手要提供的打點數 N：';
+          [1, 2, 3, 4, 5].forEach(n => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-info btn-sm';
+            btn.textContent = `${n} 打`;
+            btn.onclick = () => handleYamaguchiDeclare(n);
+            elPhaseActions.appendChild(btn);
+          });
+        } else if (!state.gameOver && state.phase === 'swap' && isHumanTurn(WHITE)) {
+          elPhaseBar.classList.add('active');
+          elPhaseMsg.textContent = '前三手已完成（' + (state.rule === 'yamaguchi' ? `N=${state.declaredN} 打` : '五手兩打') + '），是否交換黑白？';
+          const btnSwap = document.createElement('button');
+          btnSwap.className = 'btn-info btn-sm';
+          btnSwap.textContent = '交換黑白';
+          btnSwap.onclick = () => handleSwapDecision(true);
+          const btnKeep = document.createElement('button');
+          btnKeep.className = 'btn-sm';
+          btnKeep.textContent = '不交換';
+          btnKeep.onclick = () => handleSwapDecision(false);
+          elPhaseActions.appendChild(btnSwap);
+          elPhaseActions.appendChild(btnKeep);
+        } else if (!state.gameOver && state.phase === 'five_candidates') {
+          elPhaseBar.classList.add('active');
+          elPhaseMsg.textContent = `請在棋盤點擊第 ${state.candidates.length + 1} / ${state.declaredN} 個候選打點（不可重複、不可禁手）`;
+        } else if (!state.gameOver && state.phase === 'five_choose' && isHumanTurn(WHITE)) {
+          elPhaseBar.classList.add('active');
+          elPhaseMsg.textContent = '請直接點擊棋盤上的候選點，或點按鈕保留：';
+          state.candidates.forEach((pt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-info btn-sm';
+            btn.textContent = `保留 ${String.fromCharCode(65 + idx)} (${coordLabel(pt.r, pt.c)})`;
+            btn.onclick = () => chooseFifthCandidate(idx);
+            elPhaseActions.appendChild(btn);
+          });
+        } else {
+          elPhaseBar.classList.remove('active');
+        }
+
+        // Toggle buttons text
+        document.getElementById('btnToggleForbidden').textContent = `禁手標記：${state.showForbidden ? '開' : '關'}`;
+        document.getElementById('btnToggleNumbers').textContent = `手數顯示：${state.showNumbers ? '開' : '關'}`;
+        document.getElementById('btnSoundToggle').textContent = `音效：${Sound.enabled ? '開' : '關'}`;
+        document.getElementById('chkForbidden').checked = state.showForbidden;
+        document.getElementById('chkNumbers').checked = state.showNumbers;
+        document.getElementById('chkSound').checked = Sound.enabled;
+
+        // Move log
+        if (state.history.length === 0) {
+          elMoveLog.innerHTML = '<span style="font-size:0.84rem;color:var(--text-muted);">尚未開始落子。</span>';
+        } else {
+          elMoveLog.innerHTML = state.history.map(m =>
+            `<span class="move-chip"><span class="mini-dot ${m.color === BLACK ? 'b' : 'w'}"></span>${m.num}. ${coordLabel(m.r, m.c)}</span>`
+          ).join('');
+          elMoveLog.scrollTop = elMoveLog.scrollHeight;
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      /* =========================================================
+       * Event Listeners
+       * ========================================================= */
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('mousemove', (e) => {
+        const p = getCanvasPoint(e);
+        const cell = pixelToGrid(p.x, p.y);
+        if (JSON.stringify(cell) !== JSON.stringify(state.hoverCell)) {
+          state.hoverCell = cell;
+          drawBoard();
+        }
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        state.hoverCell = null;
+        drawBoard();
+      });
+
+      canvas.addEventListener('click', (e) => {
+        if (state.gameOver || state.aiBusy) return;
+        const p = getCanvasPoint(e);
+        const cell = pixelToGrid(p.x, p.y);
+        if (!cell) return;
+
+        if (state.phase === 'five_choose' && isHumanTurn(WHITE)) {
+          const idx = state.candidates.findIndex(pt => pt.r === cell.r && pt.c === cell.c);
+          if (idx >= 0) chooseFifthCandidate(idx);
+          return;
+        }
+
+        if (state.phase === 'five_candidates' && isHumanTurn(BLACK)) {
+          addFifthCandidate(cell.r, cell.c);
+          return;
+        }
+
+        if (state.phase === 'normal' && isHumanTurn()) {
+          applyMove(cell.r, cell.c, state.currentPlayer);
+        }
+      });
+
+      // Controls
+      document.getElementById('ruleSelect').addEventListener('change', (e) => {
+        state.rule = e.target.value;
+        resetGame();
+      });
+
+      document.getElementById('modeSelect').addEventListener('change', (e) => {
+        state.mode = e.target.value;
+        resetGame();
+      });
+
+      document.getElementById('difficultySelect').addEventListener('change', (e) => {
+        state.difficulty = e.target.value;
+        showToast(`AI 難度已切換為：${e.target.options[e.target.selectedIndex].text}`);
+      });
+
+      document.getElementById('btnRestart').addEventListener('click', resetGame);
+      document.getElementById('btnRestartTop').addEventListener('click', resetGame);
+      document.getElementById('btnUndo').addEventListener('click', undoMove);
+      document.getElementById('btnHint').addEventListener('click', showHint);
+
+      function toggleForbidden() {
+        state.showForbidden = !state.showForbidden;
+        renderUI();
+        drawBoard();
+      }
+      function toggleNumbers() {
+        state.showNumbers = !state.showNumbers;
+        renderUI();
+        drawBoard();
+      }
+      function toggleSound() {
+        Sound.enabled = !Sound.enabled;
+        renderUI();
+      }
+
+      document.getElementById('btnToggleForbidden').addEventListener('click', toggleForbidden);
+      document.getElementById('chkForbidden').addEventListener('change', (e) => {
+        state.showForbidden = e.target.checked; renderUI(); drawBoard();
+      });
+      document.getElementById('btnToggleNumbers').addEventListener('click', toggleNumbers);
+      document.getElementById('chkNumbers').addEventListener('change', (e) => {
+        state.showNumbers = e.target.checked; renderUI(); drawBoard();
+      });
+      document.getElementById('btnSoundToggle').addEventListener('click', toggleSound);
+      document.getElementById('chkSound').addEventListener('change', (e) => {
+        Sound.enabled = e.target.checked; renderUI();
+      });
+
+      // Modal
+      const rulesModal = document.getElementById('rulesModal');
+      document.getElementById('btnRulesModal').addEventListener('click', () => rulesModal.classList.add('open'));
+      document.getElementById('btnCloseModal').addEventListener('click', () => rulesModal.classList.remove('open'));
+      rulesModal.addEventListener('click', (e) => {
+        if (e.target === rulesModal) rulesModal.classList.remove('open');
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', () => {
+        updateRuleCard();
+        resizeCanvas();
+        resetGame();
+      });
+    })();
+  </script>
+</body>
+</html>
