@@ -2,21 +2,29 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>圍棋入門互動練習與規則指導</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>圍棋入門互動練習與規則指導 / Go Interactive Tutor</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
-    /* 基礎字體與日系木質背景 */
+    /* 基礎字體與日系木質背景（支援 iOS Safe Area） */
     body {
-      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
       background-color: #f6f1e7;
       background-image: radial-gradient(#e6dcc8 1px, transparent 1px);
       background-size: 20px 20px;
       color: #3a2e25;
       overflow-x: hidden;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
 
     /* 溫潤木紋棋盤外框 */
@@ -75,6 +83,16 @@
       transform: scale(0.96);
     }
 
+    /* 難度選擇按鈕 */
+    .diff-btn {
+      transition: all 0.18s ease;
+    }
+    .diff-btn.active {
+      background-color: #2f6f5e;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(47, 111, 94, 0.3);
+    }
+
     /* 自訂捲軸 */
     .custom-scroll::-webkit-scrollbar {
       width: 6px;
@@ -120,17 +138,24 @@
   <!-- 頂部標題列 -->
   <header class="w-full max-w-6xl mx-auto px-4 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-full bg-gradient-to-br from-[#3a3a3a] to-[#111] shadow-md flex items-center justify-center relative border border-[#5a4a3a]">
+      <div class="w-10 h-10 rounded-full bg-gradient-to-br from-[#3a3a3a] to-[#111] shadow-md flex items-center justify-center relative border border-[#5a4a3a] shrink-0">
         <div class="w-3 h-3 rounded-full bg-white/80 absolute -bottom-0.5 -right-0.5 shadow"></div>
       </div>
       <div>
-        <h1 class="text-xl sm:text-2xl font-bold tracking-wide text-[#2d2218]">圍棋入門互動練習與規則指導</h1>
-        <p class="text-xs sm:text-sm text-[#76634f]">從「氣」與「兩眼」開始，邊下邊學的初學者道場</p>
+        <h1 id="ui-app-title" class="text-xl sm:text-2xl font-bold tracking-wide text-[#2d2218]">圍棋入門互動練習與規則指導</h1>
+        <p id="ui-app-subtitle" class="text-xs sm:text-sm text-[#76634f]">從「氣」與「兩眼」開始，邊下邊學的初學者道場</p>
       </div>
     </div>
 
-    <!-- 音效與棋盤大小快速設定 -->
-    <div class="flex items-center gap-2">
+    <!-- 語言切換、棋盤大小與音效控制 -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- 語言切換按鈕 (中文 / English) -->
+      <button id="btn-lang" class="ctrl-btn px-3 py-1.5 rounded-xl bg-[#fffcf5] border border-[#cbb99b] text-[#2d2218] hover:bg-[#f2e9d9] flex items-center gap-1.5 text-xs sm:text-sm font-bold shadow-sm">
+        <span>🌐</span>
+        <span id="lang-label">中文 / English</span>
+      </button>
+
+      <!-- 棋盤尺寸切換 -->
       <div class="inline-flex rounded-xl bg-[#e9dfcc] p-1 border border-[#dacbb2]">
         <button id="btn-size-9" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-[#2f6f5e] text-white shadow-sm transition">
           9×9 新手
@@ -140,9 +165,10 @@
         </button>
       </div>
 
+      <!-- 音效開關 -->
       <button id="btn-sound" title="開關落子音效" class="ctrl-btn px-3 py-2 rounded-xl bg-[#fffcf5] border border-[#dacbb2] text-[#4a3b2c] hover:bg-[#f2e9d9] flex items-center gap-1.5 text-xs sm:text-sm font-medium shadow-sm">
         <span id="sound-icon">🔊</span>
-        <span class="hidden sm:inline">音效</span>
+        <span id="ui-sound-label" class="hidden sm:inline">音效</span>
       </button>
     </div>
   </header>
@@ -153,7 +179,7 @@
     <!-- 左側：棋盤與對弈控制列 -->
     <section class="w-full lg:w-[58%] flex flex-col items-center">
       <!-- 狀態列：輪到誰 + 提子計數 -->
-      <div class="w-full max-w-[560px] mb-3 flex items-center justify-between gap-2 px-1">
+      <div class="w-full max-w-[560px] mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
         <div class="flex items-center gap-2 bg-[#fffcf5] border border-[#e2d5be] px-3 py-1.5 rounded-full shadow-sm">
           <span id="turn-stone" class="w-4 h-4 rounded-full bg-gradient-to-br from-[#444] to-[#0a0a0a] shadow-inner border border-black/20"></span>
           <span id="turn-text" class="text-xs sm:text-sm font-bold text-[#33271d]">輪到黑子（你）</span>
@@ -162,12 +188,12 @@
         <div class="flex items-center gap-2 sm:gap-3">
           <div class="flex items-center gap-1.5 bg-[#fffcf5] border border-[#e2d5be] px-2.5 py-1.5 rounded-full text-xs sm:text-sm shadow-sm">
             <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-[#444] to-[#0a0a0a]"></span>
-            <span class="text-[#6c5a47]">提子</span>
+            <span class="ui-captures-label text-[#6c5a47]">提子</span>
             <strong id="black-captures" class="text-[#2d2218]">0</strong>
           </div>
           <div class="flex items-center gap-1.5 bg-[#fffcf5] border border-[#e2d5be] px-2.5 py-1.5 rounded-full text-xs sm:text-sm shadow-sm">
             <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-white to-[#dcdcdc] border border-black/20"></span>
-            <span class="text-[#6c5a47]">提子</span>
+            <span class="ui-captures-label text-[#6c5a47]">提子</span>
             <strong id="white-captures" class="text-[#2d2218]">0</strong>
           </div>
         </div>
@@ -178,8 +204,27 @@
         <canvas id="go-board"></canvas>
       </div>
 
+      <!-- AI 難度選擇列 -->
+      <div class="w-full max-w-[560px] mt-4 bg-[#fffcf5] border border-[#e2d5be] rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+        <div class="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#4a3b2c] px-1">
+          <span>🤖</span>
+          <span id="ui-diff-label">AI 難度</span>
+        </div>
+        <div class="inline-flex rounded-xl bg-[#efe6d5] p-1 border border-[#dfd2bc] flex-1 sm:flex-none justify-center">
+          <button data-diff="easy" class="diff-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-[#5c4b3a]">
+            入門
+          </button>
+          <button data-diff="medium" class="diff-btn active flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium">
+            進階
+          </button>
+          <button data-diff="hard" class="diff-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-[#5c4b3a]">
+            挑戰
+          </button>
+        </div>
+      </div>
+
       <!-- 棋盤下方按鈕與氣數顯示開關 -->
-      <div class="w-full max-w-[560px] mt-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="w-full max-w-[560px] mt-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <button id="btn-undo" class="ctrl-btn px-3.5 py-2 rounded-xl bg-[#fffcf5] border border-[#d6c5a8] text-[#453628] text-xs sm:text-sm font-medium hover:bg-[#efe6d5] shadow-sm">
             ↩ 悔棋
@@ -195,26 +240,26 @@
         <!-- 顯示棋子氣數開關 -->
         <label class="flex items-center gap-2 cursor-pointer select-none bg-[#fffcf5] border border-[#d6c5a8] px-3 py-2 rounded-xl shadow-sm hover:bg-[#f6efe2] transition">
           <input id="toggle-liberties" type="checkbox" checked class="w-4 h-4 accent-[#2f6f5e] rounded cursor-pointer" />
-          <span class="text-xs sm:text-sm font-medium text-[#3b2e22]">顯示棋子氣數</span>
+          <span id="ui-liberties-label" class="text-xs sm:text-sm font-medium text-[#3b2e22]">顯示棋子氣數</span>
         </label>
       </div>
 
       <!-- 簡易勝負估算條 -->
-      <div class="w-full max-w-[560px] mt-3 bg-[#fffcf5] border border-[#e2d5be] rounded-xl px-3.5 py-2 flex items-center justify-between text-xs text-[#695642] shadow-sm">
+      <div class="w-full max-w-[560px] mt-3 bg-[#fffcf5] border border-[#e2d5be] rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#695642] shadow-sm">
         <span id="score-estimate">盤面估算：開局階段（黑子先手，白棋貼目 3.5 目）</span>
-        <span id="mode-badge" class="px-2 py-0.5 rounded-full bg-[#e8f2ee] text-[#2f6f5e] font-medium">對練模式</span>
+        <span id="mode-badge" class="px-2 py-0.5 rounded-full bg-[#e8f2ee] text-[#2f6f5e] font-medium">對練模式 · 進階</span>
       </div>
     </section>
 
     <!-- 右側：互動規則教學與即時指導面板 -->
-    <aside class="w-full lg:w-[42%] panel-card flex flex-col overflow-hidden lg:sticky lg:top-4 max-h-[680px]">
+    <aside class="w-full lg:w-[42%] panel-card flex flex-col overflow-hidden lg:sticky lg:top-4 max-h-[700px]">
       <!-- 頁籤切換 -->
       <div class="p-3 bg-[#f3eadb] border-b border-[#e2d5be] grid grid-cols-2 gap-2">
         <button id="tab-guide" class="tab-btn active py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">
-          <span>💡</span> 即時指導
+          <span>💡</span> <span id="ui-tab-guide">即時指導</span>
         </button>
         <button id="tab-lessons" class="tab-btn py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-[#5e4c3a] hover:bg-[#e5d9c5] flex items-center justify-center gap-1.5">
-          <span>🎯</span> 規則與關卡練習
+          <span>🎯</span> <span id="ui-tab-lessons">規則與關卡練習</span>
         </button>
       </div>
 
@@ -227,7 +272,7 @@
             <div class="flex-1">
               <h2 id="coach-title" class="text-sm sm:text-base font-bold text-[#1f4f42]">歡迎來到圍棋小道場！</h2>
               <p id="coach-msg" class="text-xs sm:text-sm text-[#35544b] mt-1 leading-relaxed">
-                你執<strong>黑子先行</strong>，點擊棋盤上的交叉點即可落子。試著開啟左下角的「顯示棋子氣數」，觀察每一塊棋旁邊還有幾口呼吸的「氣」。
+                你執<strong>黑子先行</strong>，點擊棋盤上的交叉點即可落子。
               </p>
             </div>
           </div>
@@ -236,36 +281,32 @@
         <!-- 關鍵提示圖例 -->
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="p-2.5 rounded-xl bg-[#f9f4ea] border border-[#e7dac5]">
-            <div class="text-xs font-bold text-[#c23b2b]">紅色 1</div>
-            <div class="text-[11px] text-[#6d5b48] mt-0.5">叫吃（只剩1氣）</div>
+            <div id="ui-legend-red-title" class="text-xs font-bold text-[#c23b2b]">紅色 1</div>
+            <div id="ui-legend-red-desc" class="text-[11px] text-[#6d5b48] mt-0.5">叫吃（只剩1氣）</div>
           </div>
           <div class="p-2.5 rounded-xl bg-[#f9f4ea] border border-[#e7dac5]">
-            <div class="text-xs font-bold text-[#c87d14]">橘色 2</div>
-            <div class="text-[11px] text-[#6d5b48] mt-0.5">氣較緊，須留意</div>
+            <div id="ui-legend-orange-title" class="text-xs font-bold text-[#c87d14]">橘色 2</div>
+            <div id="ui-legend-orange-desc" class="text-[11px] text-[#6d5b48] mt-0.5">氣較緊，須留意</div>
           </div>
           <div class="p-2.5 rounded-xl bg-[#f9f4ea] border border-[#e7dac5]">
-            <div class="text-xs font-bold text-[#2f6f5e]">綠／白色 3+</div>
-            <div class="text-[11px] text-[#6d5b48] mt-0.5">氣充足，較安全</div>
+            <div id="ui-legend-green-title" class="text-xs font-bold text-[#2f6f5e]">綠／白色 3+</div>
+            <div id="ui-legend-green-desc" class="text-[11px] text-[#6d5b48] mt-0.5">氣充足，較安全</div>
           </div>
         </div>
 
         <!-- 對弈小叮嚀 / 紀錄 -->
         <div class="flex-1 flex flex-col">
           <div class="flex items-center justify-between mb-2">
-            <h3 class="text-xs font-bold text-[#6e5b47] tracking-wide uppercase">最近對弈提示紀錄</h3>
+            <h3 id="ui-log-title" class="text-xs font-bold text-[#6e5b47] tracking-wide uppercase">最近對弈提示紀錄</h3>
             <button id="btn-clear-log" class="text-[11px] text-[#8a755e] hover:text-[#3a2e25] underline">清除</button>
           </div>
-          <ul id="coach-log" class="space-y-2 text-xs text-[#4a3c2f] max-h-60 overflow-y-auto custom-scroll pr-1">
-            <li class="p-2.5 rounded-xl bg-[#faf6ee] border border-[#ebe0ce]">
-              🎯 <strong>入門目標</strong>：想辦法圍住空地，或是把對方的棋子「氣」堵死來提吃！
-            </li>
-          </ul>
+          <ul id="coach-log" class="space-y-2 text-xs text-[#4a3c2f] max-h-60 overflow-y-auto custom-scroll pr-1"></ul>
         </div>
       </div>
 
       <!-- 頁籤二：規則與關卡練習 -->
       <div id="panel-lessons" class="p-4 hidden flex-col gap-3 overflow-y-auto custom-scroll flex-1">
-        <div class="text-xs text-[#665340] leading-relaxed bg-[#f8f2e6] p-3 rounded-xl border border-[#e5d8c2]">
+        <div id="ui-lesson-intro" class="text-xs text-[#665340] leading-relaxed bg-[#f8f2e6] p-3 rounded-xl border border-[#e5d8c2]">
           點選下方任一關卡，棋盤會自動擺好練習題型，跟著提示實際操作就能快速掌握核心規則！
         </div>
 
@@ -274,44 +315,44 @@
           <button data-level="1" class="level-card w-full text-left p-3.5 rounded-xl bg-[#fffcf5] flex items-start gap-3">
             <div class="w-8 h-8 rounded-lg bg-[#e8f2ee] text-[#2f6f5e] font-bold flex items-center justify-center shrink-0">1</div>
             <div class="flex-1">
-              <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-[#2d2218]">認識「氣」與提吃</h3>
-                <span id="badge-level-1" class="text-[11px] px-2 py-0.5 rounded-full bg-[#f0e7d6] text-[#6d5b48]">未完成</span>
+              <div class="flex items-center justify-between gap-2">
+                <h3 id="ui-level-1-title" class="text-sm font-bold text-[#2d2218]">認識「氣」與提吃</h3>
+                <span id="badge-level-1" class="text-[11px] px-2 py-0.5 rounded-full bg-[#f0e7d6] text-[#6d5b48] shrink-0">未完成</span>
               </div>
-              <p class="text-xs text-[#685643] mt-1">白子已被包圍到只剩最後 1 口氣，找出那一格把白子吃掉！</p>
+              <p id="ui-level-1-desc" class="text-xs text-[#685643] mt-1">白子已被包圍到只剩最後 1 口氣，找出那一格把白子吃掉！</p>
             </div>
           </button>
 
           <button data-level="2" class="level-card w-full text-left p-3.5 rounded-xl bg-[#fffcf5] flex items-start gap-3">
             <div class="w-8 h-8 rounded-lg bg-[#e8f2ee] text-[#2f6f5e] font-bold flex items-center justify-center shrink-0">2</div>
             <div class="flex-1">
-              <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-[#2d2218]">什麼是「禁著點」（自殺）</h3>
-                <span id="badge-level-2" class="text-[11px] px-2 py-0.5 rounded-full bg-[#f0e7d6] text-[#6d5b48]">未完成</span>
+              <div class="flex items-center justify-between gap-2">
+                <h3 id="ui-level-2-title" class="text-sm font-bold text-[#2d2218]">叫吃與逃跑（長氣）</h3>
+                <span id="badge-level-2" class="text-[11px] px-2 py-0.5 rounded-full bg-[#f0e7d6] text-[#6d5b48] shrink-0">未完成</span>
               </div>
-              <p class="text-xs text-[#685643] mt-1">試著點進四周完全被白子包圍、沒有氣的空點，看看規則怎麼保護你。</p>
+              <p id="ui-level-2-desc" class="text-xs text-[#685643] mt-1">你的黑子只剩 1 氣（叫吃）！趕快連出來「長氣」，別被白子提吃了。</p>
             </div>
           </button>
 
           <button data-level="3" class="level-card w-full text-left p-3.5 rounded-xl bg-[#fffcf5] flex items-start gap-3">
             <div class="w-8 h-8 rounded-lg bg-[#e8f2ee] text-[#2f6f5e] font-bold flex items-center justify-center shrink-0">3</div>
             <div class="flex-1">
-              <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-[#2d2218]">做「兩眼」活棋（角部實戰）</h3>
-                <span id="badge-level-3" class="text-[11px] px-2 py-0.5 rounded-full bg-[#f0e7d6] text-[#6d5b48]">未完成</span>
+              <div class="flex items-center justify-between gap-2">
+                <h3 id="ui-level-3-title" class="text-sm font-bold text-[#2d2218]">什麼是「禁著點」（自殺規則）</h3>
+                <span id="badge-level-3" class="text-[11px] px-2 py-0.5 rounded-full bg-[#f0e7d6] text-[#6d5b48] shrink-0">未完成</span>
               </div>
-              <p class="text-xs text-[#685643] mt-1">像剛才的右下角題型一樣，落子隔出兩個獨立的空點，做出永遠吃不掉的「活棋」！</p>
+              <p id="ui-level-3-desc" class="text-xs text-[#685643] mt-1">試著點進四周完全被白子包圍、沒有氣的空點，看看規則怎麼保護你。</p>
             </div>
           </button>
 
           <button data-level="4" class="level-card w-full text-left p-3.5 rounded-xl bg-[#fffcf5] flex items-start gap-3">
             <div class="w-8 h-8 rounded-lg bg-[#e8f2ee] text-[#2f6f5e] font-bold flex items-center justify-center shrink-0">4</div>
             <div class="flex-1">
-              <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-[#2d2218]">救出被叫吃的棋子</h3>
-                <span id="badge-level-4" class="text-[11px] px-2 py-0.5 rounded-full bg-[#f0e7d6] text-[#6d5b48]">未完成</span>
+              <div class="flex items-center justify-between gap-2">
+                <h3 id="ui-level-4-title" class="text-sm font-bold text-[#2d2218]">做「兩眼」活棋（角部實戰）</h3>
+                <span id="badge-level-4" class="text-[11px] px-2 py-0.5 rounded-full bg-[#f0e7d6] text-[#6d5b48] shrink-0">未完成</span>
               </div>
-              <p class="text-xs text-[#685643] mt-1">你的黑子只剩 1 氣（叫吃）！趕快連出來「長氣」，別被白子提吃了。</p>
+              <p id="ui-level-4-desc" class="text-xs text-[#685643] mt-1">在右下角內部關鍵一點落子，隔出兩個獨立的空點，做出永遠吃不掉的「活棋」！</p>
             </div>
           </button>
         </div>
@@ -329,32 +370,274 @@
 
   <script>
     // =========================================================================
-    // 1. 常數與狀態管理
+    // 1. 多國語言字典 (Traditional Chinese / English)
+    // =========================================================================
+    const I18N = {
+      zh: {
+        pageTitle: '圍棋入門互動練習與規則指導',
+        appTitle: '圍棋入門互動練習與規則指導',
+        appSubtitle: '從「氣」與「兩眼」開始，邊下邊學的初學者道場',
+        size9: '9×9 新手',
+        size13: '13×13 進階',
+        sound: '音效',
+        soundTitle: '開關落子音效',
+        captures: '提子',
+        turnBlack: '輪到黑子（你）',
+        turnWhite: '白子思考中…',
+        turnLesson: (lvl) => `關卡 ${lvl} 練習（黑子）`,
+        turnGameOver: '對局已結束',
+        diffLabel: 'AI 難度',
+        diffEasy: '入門',
+        diffMedium: '進階',
+        diffHard: '挑戰',
+        undo: '↩ 悔棋',
+        pass: '⏭ 虛手',
+        reset: '↺ 重新開始',
+        showLiberties: '顯示棋子氣數',
+        modePlay: (diffName) => `對練模式 · ${diffName}`,
+        modeLesson: (lvl) => `關卡 ${lvl} 練習`,
+        scoreOpening: '盤面估算：開局階段（黑子先手，白棋貼目 3.5 目）',
+        scoreCalc: (b, w, leader, diff) => `簡易子力估算：黑 ${b} vs 白 ${w}（${leader}約 ${diff} 目）`,
+        leaderBlack: '黑方領先',
+        leaderWhite: '白方領先',
+        tabGuide: '即時指導',
+        tabLessons: '規則與關卡練習',
+        legendRedTitle: '紅色 1',
+        legendRedDesc: '叫吃（只剩1氣）',
+        legendOrangeTitle: '橘色 2',
+        legendOrangeDesc: '氣較緊，須留意',
+        legendGreenTitle: '綠／白色 3+',
+        legendGreenDesc: '氣充足，較安全',
+        logTitle: '最近對弈提示紀錄',
+        clearLog: '清除',
+        initialLog: '🎯 <strong>入門目標</strong>：想辦法圍住空地，或是把對方的棋子「氣」堵死來提吃！',
+        welcomeTitle: '歡迎來到圍棋小道場！',
+        welcomeMsg: '你執<strong>黑子先行</strong>，點擊棋盤上的交叉點即可落子。試著開啟左下角的「顯示棋子氣數」，觀察每一塊棋旁邊還有幾口呼吸的「氣」。',
+        lessonIntro: '點選下方任一關卡，棋盤會自動擺好練習題型，跟著提示實際操作就能快速掌握核心規則！',
+        badgeTodo: '未完成',
+        badgeDone: '已完成 ✓',
+        backPlay: '返回 AI 自由對練模式',
+        lessons: {
+          1: {
+            title: '認識「氣」與提吃',
+            desc: '白子已被包圍到只剩最後 1 口氣，找出那一格把白子吃掉！',
+            coachTitle: '關卡 1：提吃白子',
+            coachMsg: '中間的白子只剩 <strong>1 口氣</strong>（右側空點）。點擊綠色提示圈把它最後一氣堵死，體驗「提吃」！',
+            taskHtml: '<strong>任務目標：</strong>點擊白子右邊的空點，吃掉白子。',
+            successHtml: '🎉 <strong>太棒了！你成功提吃了白子！</strong> 只要把對方的氣全部堵死，就能把整塊棋子提走。',
+            successCoachTitle: '關卡 1 通關！',
+            successCoachMsg: '這就是「提吃」的基礎規則，試著點選「關卡 2」繼續學習吧！'
+          },
+          2: {
+            title: '叫吃與逃跑（長氣）',
+            desc: '你的黑子只剩 1 氣（叫吃）！趕快連出來「長氣」，別被白子提吃了。',
+            coachTitle: '關卡 2：救出叫吃黑子',
+            coachMsg: '你的黑子只剩 <strong>1 口氣</strong>（紅色警示），下一手就會被白子吃掉！快點往右邊延伸「長氣」救它！',
+            taskHtml: '<strong>任務目標：</strong>點擊黑子右邊的空點，讓黑棋變成 3 口氣。',
+            successHtml: '🎉 <strong>成功逃出！</strong> 黑子連成兩顆後，氣從 1 口增加為 <strong>3 口</strong>，不再處於叫吃危險中。',
+            successCoachTitle: '關卡 2 通關！',
+            successCoachMsg: '當自己的棋子被「叫吃」時，趕快連接延伸就能增加氣數。'
+          },
+          3: {
+            title: '什麼是「禁著點」（自殺規則）',
+            desc: '試著點進四周完全被白子包圍、沒有氣的空點，看看規則怎麼保護你。',
+            coachTitle: '關卡 3：認識禁著點',
+            coachMsg: '試著點擊中間被 4 顆白子圍住的空點 <strong>(4,4)</strong>，看看會發生什麼事！',
+            taskHtml: '<strong>任務目標：</strong>試著點進中間的空點，理解「自殺禁著點」。',
+            successHtml: '✅ <strong>答對了！</strong>你已經親眼認識「禁著點」：沒有氣且不能提吃對方的地方不能落子。',
+            successCoachTitle: '這裡是「禁著點」（自殺）！',
+            successCoachMsg: '你點進去後四周沒有氣，而且也不能吃掉任何白子，所以圍棋規則<strong>禁止</strong>這一步，避免無意義的自殺喔！'
+          },
+          4: {
+            title: '做「兩眼」活棋（角部實戰）',
+            desc: '在右下角內部關鍵一點落子，隔出兩個獨立的空點，做出永遠吃不掉的「活棋」！',
+            coachTitle: '關卡 4：做出兩眼活棋',
+            coachMsg: '右下角黑子被白子包圍了，在中間 <strong>關鍵一點</strong> 落子，就能把它分隔成 <strong>2 個獨立真眼</strong> 變成活棋！',
+            taskHtml: '<strong>任務目標：</strong>點擊角落內部中間的關鍵點，隔出兩個獨立的「眼」。',
+            successHtml: '🎉 <strong>完美做活！</strong> 你現在擁有 <strong>2 個獨立的空點（真眼）</strong>：上方 1 格、下方 1 格。白子永遠無法一口氣填滿，這塊黑棋已經是<strong>活棋</strong>！',
+            successCoachTitle: '關卡 4 通關！',
+            successCoachMsg: '記住這個口訣：「<strong>兩眼活棋</strong>」！無論對方怎麼圍，只要有兩個獨立的眼就絕對安全。'
+          }
+        },
+        lessonWrong: '💡 還沒到達本關最佳位置，試著點選棋盤上<strong>綠色提示圈</strong>的位置再試一次！',
+        errSuicideTitle: '禁著點（自殺）提醒',
+        errSuicideMsg: '這裡是<strong>自殺禁著點</strong>，因為落子後沒有任何氣，且無法提吃對方棋子喔！請換一個位置。',
+        errKoTitle: '打劫規則限制',
+        errKoMsg: '這裡剛發生「打劫」提吃，為了避免無限循環，規則規定<strong>不能立刻回提</strong>，請先下其他地方。',
+        moveCaptureTitle: '漂亮！提吃成功',
+        moveCaptureMsg: (n) => `你剛才吃掉了 <strong>${n}</strong> 顆白子！被提吃的地方會變成空點。`,
+        moveSelfAtariTitle: '注意：叫吃（只剩 1 氣）',
+        moveSelfAtariMsg: '你剛剛下的這塊黑子只剩 <strong>1 口氣</strong>！如果下一手不救它，白子就可能吃掉喔。',
+        moveAtariWhiteTitle: '好棋！叫吃白子',
+        moveAtariWhiteMsg: '你把白子逼到只剩 <strong>1 口氣（叫吃）</strong> 了！白子下一手得趕快逃跑。',
+        moveNormalTitle: '落子完成',
+        moveNormalMsg: (libs) => `這塊黑子目前有 <strong>${libs}</strong> 口氣，狀態安全。輪到白子思考。`,
+        aiPassTitle: '白子選擇虛手（Pass）',
+        aiPassMsg: '白子覺得盤面上沒有合適的落子點了，輪到你下。',
+        aiCaptureTitle: '白子提吃了你的棋子！',
+        aiCaptureMsg: (n) => `白子剛才吃掉了 <strong>${n}</strong> 顆黑子，留意保護氣較少的棋子喔！`,
+        startPlayTitle: (size, diffName) => `開始 ${size}×${size} 對練模式（${diffName}）`,
+        startPlayMsg: '你執<strong>黑子先行</strong>。隨時可以切換 AI 難度或開啟「顯示棋子氣數」來輔助判斷死活！',
+        diffChangedTitle: (diffName) => `已切換為「${diffName}」AI`,
+        diffChangedMsg: {
+          easy: '入門 AI 比較溫和，偶爾會下出失誤，適合熟悉基本氣數與提吃。',
+          medium: '進階 AI 會積極尋找提吃、救回被叫吃的棋子，並避免明顯自緊氣。',
+          hard: '挑戰 AI 具備戰術評估與一步前瞻，會主動防守領地、角邊價值與對殺。'
+        },
+        undoTitle: '已悔棋',
+        undoMsg: '回到上一步棋盤狀態，請重新思考你的落子。',
+        passTitle: '你選擇了虛手（Pass）',
+        passMsg: '輪到白子落子。',
+        gameOverTitle: '對局結束',
+        gameOverMsg: '雙方連續虛手，對局結束！你可以查看下方的簡易子力估算，或按「重新開始」再來一局。'
+      },
+      en: {
+        pageTitle: 'Go / Weiqi Interactive Tutor & Practice',
+        appTitle: 'Go / Weiqi Interactive Tutor',
+        appSubtitle: 'Learn liberties, captures, and two eyes through interactive play',
+        size9: '9×9 Starter',
+        size13: '13×13 Standard',
+        sound: 'Sound',
+        soundTitle: 'Toggle stone sound',
+        captures: 'Cap',
+        turnBlack: 'Black to play (You)',
+        turnWhite: 'White AI thinking…',
+        turnLesson: (lvl) => `Stage ${lvl} Practice (Black)`,
+        turnGameOver: 'Game Over',
+        diffLabel: 'AI Level',
+        diffEasy: 'Easy',
+        diffMedium: 'Medium',
+        diffHard: 'Hard',
+        undo: '↩ Undo',
+        pass: '⏭ Pass',
+        reset: '↺ Reset',
+        showLiberties: 'Show Liberties',
+        modePlay: (diffName) => `Free Play · ${diffName}`,
+        modeLesson: (lvl) => `Stage ${lvl} Practice`,
+        scoreOpening: 'Estimate: Opening (Black first, White komi 3.5)',
+        scoreCalc: (b, w, leader, diff) => `Stone+Cap: Black ${b} vs White ${w} (${leader} by ~${diff})`,
+        leaderBlack: 'Black leads',
+        leaderWhite: 'White leads',
+        tabGuide: 'Live Coach',
+        tabLessons: 'Rules & Stages',
+        legendRedTitle: 'Red 1',
+        legendRedDesc: 'Atari (1 liberty)',
+        legendOrangeTitle: 'Orange 2',
+        legendOrangeDesc: 'Low liberties',
+        legendGreenTitle: 'Green/White 3+',
+        legendGreenDesc: 'Safe & healthy',
+        logTitle: 'Recent Coach Notes',
+        clearLog: 'Clear',
+        initialLog: '🎯 <strong>Goal</strong>: Surround territory or remove all liberties of opponent stones to capture them!',
+        welcomeTitle: 'Welcome to the Go Dojo!',
+        welcomeMsg: 'You play <strong>Black first</strong>. Tap or click any intersection to place a stone. Toggle "Show Liberties" to see each group\'s breathing points.',
+        lessonIntro: 'Select a stage below to load an interactive board puzzle and learn the core Go rules hands-on!',
+        badgeTodo: 'Todo',
+        badgeDone: 'Done ✓',
+        backPlay: 'Back to AI Free Play',
+        lessons: {
+          1: {
+            title: 'Liberties & Capturing',
+            desc: 'The white stone has only 1 liberty left. Fill it to capture the stone!',
+            coachTitle: 'Stage 1: Capture White',
+            coachMsg: 'The center white stone has only <strong>1 liberty</strong> left (on its right). Tap the green hint circle to capture it!',
+            taskHtml: '<strong>Objective:</strong> Tap the empty point to the right of White to capture it.',
+            successHtml: '🎉 <strong>Great job! You captured the white stone!</strong> Removing all liberties removes the group from the board.',
+            successCoachTitle: 'Stage 1 Complete!',
+            successCoachMsg: 'You mastered capturing! Try Stage 2 next.'
+          },
+          2: {
+            title: 'Atari & Escape',
+            desc: 'Your black stone is in atari (1 liberty)! Extend to gain liberties before White captures it.',
+            coachTitle: 'Stage 2: Escape Atari',
+            coachMsg: 'Your black stone has only <strong>1 liberty</strong> (red warning). Extend to the right to gain breathing room!',
+            taskHtml: '<strong>Objective:</strong> Tap to the right of Black to extend from 1 to 3 liberties.',
+            successHtml: '🎉 <strong>Safe escape!</strong> Connected together, the two black stones now have <strong>3 liberties</strong>.',
+            successCoachTitle: 'Stage 2 Complete!',
+            successCoachMsg: 'When a stone is in atari, extending it adds liberties and saves the group.'
+          },
+          3: {
+            title: 'Suicide (Forbidden Point)',
+            desc: 'Try clicking the point completely surrounded by White to see how the rule protects you.',
+            coachTitle: 'Stage 3: Forbidden Point',
+            coachMsg: 'Try tapping the empty intersection <strong>(4,4)</strong> surrounded by 4 white stones to see what happens!',
+            taskHtml: '<strong>Objective:</strong> Tap the surrounded center point to learn the suicide rule.',
+            successHtml: '✅ <strong>Correct!</strong> You experienced a forbidden suicide move: no liberties and no capture means the move is illegal.',
+            successCoachTitle: 'Forbidden Point (Suicide)!',
+            successCoachMsg: 'Placing a stone there leaves 0 liberties without capturing White, so Go rules <strong>forbid</strong> this move.'
+          },
+          4: {
+            title: 'Two Eyes Live Group',
+            desc: 'Play the vital point in the bottom-right corner to split the space into 2 separate eyes.',
+            coachTitle: 'Stage 4: Make Two Eyes',
+            coachMsg: 'Your corner group is surrounded by White. Play the <strong>vital point</strong> in the center to split it into <strong>2 true eyes</strong>!',
+            taskHtml: '<strong>Objective:</strong> Tap the vital point inside the corner to create two separate eyes.',
+            successHtml: '🎉 <strong>Unconditionally alive!</strong> You now have <strong>2 separate true eyes</strong>. White can never fill both at once.',
+            successCoachTitle: 'Stage 4 Complete!',
+            successCoachMsg: 'Remember the golden rule: <strong>Two eyes make a group alive!</strong>'
+          }
+        },
+        lessonWrong: '💡 Not quite the vital point yet. Try tapping the <strong>green hint circle</strong> on the board!',
+        errSuicideTitle: 'Forbidden Move (Suicide)',
+        errSuicideMsg: 'That move is <strong>suicide</strong>: it leaves 0 liberties and captures no enemy stones. Please choose another intersection.',
+        errKoTitle: 'Ko Rule Restriction',
+        errKoMsg: 'A Ko capture just happened here. To prevent infinite loops, you <strong>cannot recapture immediately</strong>. Play elsewhere first!',
+        moveCaptureTitle: 'Nice Capture!',
+        moveCaptureMsg: (n) => `You captured <strong>${n}</strong> white stone(s)! Captured points become empty again.`,
+        moveSelfAtariTitle: 'Warning: Self-Atari (1 Liberty)',
+        moveSelfAtariMsg: 'Your black group now has only <strong>1 liberty</strong>! Protect it next turn or White may capture it.',
+        moveAtariWhiteTitle: 'Atari!',
+        moveAtariWhiteMsg: 'You reduced White to <strong>1 liberty (atari)</strong>! White must escape or be captured next turn.',
+        moveNormalTitle: 'Move Played',
+        moveNormalMsg: (libs) => `This black group has <strong>${libs}</strong> liberties and looks healthy. White to reply.`,
+        aiPassTitle: 'White Passed',
+        aiPassMsg: 'White found no profitable moves and passed. Your turn!',
+        aiCaptureTitle: 'White Captured Your Stones!',
+        aiCaptureMsg: (n) => `White captured <strong>${n}</strong> black stone(s). Keep an eye on groups with few liberties!`,
+        startPlayTitle: (size, diffName) => `Started ${size}×${size} Free Play (${diffName})`,
+        startPlayMsg: 'You play <strong>Black first</strong>. Switch AI levels or toggle "Show Liberties" anytime!',
+        diffChangedTitle: (diffName) => `Switched AI to "${diffName}"`,
+        diffChangedMsg: {
+          easy: 'Easy AI is gentle and occasionally makes mistakes—great for learning basic captures.',
+          medium: 'Medium AI actively looks for captures, saves stones in atari, and avoids self-atari.',
+          hard: 'Hard AI uses tactical scoring, liberty maximization, corner/side priority, and 1-ply lookahead.'
+        },
+        undoTitle: 'Undone',
+        undoMsg: 'Returned to the previous board state. Try another move!',
+        passTitle: 'You Passed',
+        passMsg: 'White to play.',
+        gameOverTitle: 'Game Over',
+        gameOverMsg: 'Both players passed consecutively. Check the stone estimate below or hit Reset for a new game.'
+      }
+    };
+
+    // =========================================================================
+    // 2. 常數與狀態管理
     // =========================================================================
     const EMPTY = 0;
     const BLACK = 1;
     const WHITE = 2;
 
-    let boardSize = 9; // 預設 9x9
+    let currentLang = localStorage.getItem('weiqi_lang') === 'en' ? 'en' : 'zh';
+    let aiDifficulty = localStorage.getItem('weiqi_diff') || 'medium'; // 'easy' | 'medium' | 'hard'
+
+    let boardSize = 9;
     let board = [];
     let currentPlayer = BLACK;
     let captures = { [BLACK]: 0, [WHITE]: 0 };
-    let history = []; // 用於悔棋
-    let koPoint = null; // 簡易打劫禁著點 {r, c}
-    let lastMove = null; // {r, c}
-    let hoverPoint = null; // {r, c}
+    let history = [];
+    let koPoint = null;
+    let lastMove = null;
+    let hoverPoint = null;
     let showLiberties = true;
     let soundEnabled = true;
     let isAiThinking = false;
     let consecutivePasses = 0;
     let gameOver = false;
 
-    // 關卡模式狀態
     let currentMode = 'play'; // 'play' | 'lesson'
     let activeLevel = null;
     let completedLevels = new Set();
-
-    // 高亮提示點（關卡用）
     let hintPoints = [];
 
     // DOM 元素
@@ -374,38 +657,124 @@
     const coachLogEl = document.getElementById('coach-log');
     const lessonFeedbackEl = document.getElementById('lesson-feedback');
 
+    function t() {
+      return I18N[currentLang];
+    }
+
+    function getDiffName() {
+      if (aiDifficulty === 'easy') return t().diffEasy;
+      if (aiDifficulty === 'hard') return t().diffHard;
+      return t().diffMedium;
+    }
+
     // =========================================================================
-    // 2. Web Audio API 合成清脆木頭落子音效
+    // 3. 語言套用與介面更新
+    // =========================================================================
+    function applyLanguage() {
+      const s = t();
+      document.documentElement.lang = currentLang === 'zh' ? 'zh-Hant' : 'en';
+      document.title = s.pageTitle;
+
+      document.getElementById('ui-app-title').textContent = s.appTitle;
+      document.getElementById('ui-app-subtitle').textContent = s.appSubtitle;
+      document.getElementById('btn-size-9').textContent = s.size9;
+      document.getElementById('btn-size-13').textContent = s.size13;
+      document.getElementById('ui-sound-label').textContent = s.sound;
+      document.getElementById('btn-sound').title = s.soundTitle;
+
+      document.querySelectorAll('.ui-captures-label').forEach(el => {
+        el.textContent = s.captures;
+      });
+
+      document.getElementById('ui-diff-label').textContent = s.diffLabel;
+      document.querySelector('[data-diff="easy"]').textContent = s.diffEasy;
+      document.querySelector('[data-diff="medium"]').textContent = s.diffMedium;
+      document.querySelector('[data-diff="hard"]').textContent = s.diffHard;
+
+      document.getElementById('btn-undo').textContent = s.undo;
+      document.getElementById('btn-pass').textContent = s.pass;
+      document.getElementById('btn-reset').textContent = s.reset;
+      document.getElementById('ui-liberties-label').textContent = s.showLiberties;
+
+      document.getElementById('ui-tab-guide').textContent = s.tabGuide;
+      document.getElementById('ui-tab-lessons').textContent = s.tabLessons;
+
+      document.getElementById('ui-legend-red-title').textContent = s.legendRedTitle;
+      document.getElementById('ui-legend-red-desc').textContent = s.legendRedDesc;
+      document.getElementById('ui-legend-orange-title').textContent = s.legendOrangeTitle;
+      document.getElementById('ui-legend-orange-desc').textContent = s.legendOrangeDesc;
+      document.getElementById('ui-legend-green-title').textContent = s.legendGreenTitle;
+      document.getElementById('ui-legend-green-desc').textContent = s.legendGreenDesc;
+
+      document.getElementById('ui-log-title').textContent = s.logTitle;
+      document.getElementById('btn-clear-log').textContent = s.clearLog;
+      document.getElementById('ui-lesson-intro').textContent = s.lessonIntro;
+      document.getElementById('btn-back-play').textContent = s.backPlay;
+
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`ui-level-${i}-title`).textContent = s.lessons[i].title;
+        document.getElementById(`ui-level-${i}-desc`).textContent = s.lessons[i].desc;
+        const badge = document.getElementById(`badge-level-${i}`);
+        if (completedLevels.has(i)) {
+          badge.textContent = s.badgeDone;
+          badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#2f6f5e] text-white font-medium shrink-0';
+        } else {
+          badge.textContent = s.badgeTodo;
+          badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#f0e7d6] text-[#6d5b48] shrink-0';
+        }
+      }
+
+      // 更新難度按鈕狀態
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        const isActive = btn.dataset.diff === aiDifficulty;
+        btn.classList.toggle('active', isActive);
+        if (!isActive) {
+          btn.classList.add('text-[#5c4b3a]');
+        } else {
+          btn.classList.remove('text-[#5c4b3a]');
+        }
+      });
+
+      // 若目前在關卡模式，更新關卡說明
+      if (currentMode === 'lesson' && activeLevel) {
+        const lData = s.lessons[activeLevel];
+        updateCoach(activeLevel === 3 ? '🚫' : activeLevel === 4 ? '👀' : activeLevel === 2 ? '🆘' : '🎯', lData.coachTitle, lData.coachMsg, false);
+        if (completedLevels.has(activeLevel)) {
+          showLessonFeedback(lData.successHtml, true);
+        } else {
+          showLessonFeedback(lData.taskHtml, true);
+        }
+      } else {
+        updateCoach('👋', s.welcomeTitle, s.welcomeMsg, false);
+      }
+
+      updateStatusUI();
+    }
+
+    // =========================================================================
+    // 4. Web Audio API 合成清脆木頭落子音效
     // =========================================================================
     let audioCtx = null;
 
     function playStoneSound(isCapture = false) {
       if (!soundEnabled) return;
       try {
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (audioCtx.state === 'suspended') {
-          audioCtx.resume();
-        }
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
         const now = audioCtx.currentTime;
 
-        // 基礎木頭敲擊「答」聲
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(isCapture ? 620 : 480, now);
         osc.frequency.exponentialRampToValueAtTime(110, now + 0.045);
-
         gain.gain.setValueAtTime(0.35, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(now);
         osc.stop(now + 0.06);
 
-        // 若有提子，再加一聲輕微清脆共鳴
         if (isCapture) {
           const osc2 = audioCtx.createOscillator();
           const gain2 = audioCtx.createGain();
@@ -419,9 +788,7 @@
           osc2.start(now + 0.05);
           osc2.stop(now + 0.17);
         }
-      } catch (e) {
-        // 忽略瀏覽器音效限制錯誤
-      }
+      } catch (e) {}
     }
 
     function playErrorSound() {
@@ -445,7 +812,7 @@
     }
 
     // =========================================================================
-    // 3. 棋盤初始化與基礎圍棋規則引擎
+    // 5. 基礎圍棋規則引擎
     // =========================================================================
     function createEmptyBoard(size) {
       return Array.from({ length: size }, () => Array(size).fill(EMPTY));
@@ -469,9 +836,6 @@
       return res;
     }
 
-    /**
-     * 取得某顆棋子所屬的整塊相連棋子群 (group) 與其所有氣 (liberties)
-     */
     function getGroupAndLiberties(b, startR, startC) {
       const color = b[startR][startC];
       if (color === EMPTY) return { stones: [], liberties: new Set(), libertyList: [] };
@@ -503,9 +867,6 @@
       return { stones, liberties, libertyList };
     }
 
-    /**
-     * 模擬落子，回傳合法性與結果（不修改原棋盤）
-     */
     function tryMove(b, r, c, color, currentKo = null) {
       if (!inBounds(r, c) || b[r][c] !== EMPTY) {
         return { valid: false, reason: 'occupied' };
@@ -519,7 +880,6 @@
       const opponent = color === BLACK ? WHITE : BLACK;
       const capturedStones = [];
 
-      // 檢查相鄰敵方棋子是否被提吃
       for (const [nr, nc] of getNeighbors(r, c)) {
         if (nextBoard[nr][nc] === opponent) {
           const info = getGroupAndLiberties(nextBoard, nr, nc);
@@ -532,13 +892,11 @@
         }
       }
 
-      // 檢查自身落子後是否有氣（防止自殺禁著點）
       const selfInfo = getGroupAndLiberties(nextBoard, r, c);
       if (selfInfo.liberties.size === 0) {
         return { valid: false, reason: 'suicide' };
       }
 
-      // 簡易打劫判斷：僅吃掉1顆且自身落子後也只剩1氣
       let nextKo = null;
       if (capturedStones.length === 1 && selfInfo.stones.length === 1 && selfInfo.liberties.size === 1) {
         nextKo = { r: capturedStones[0][0], c: capturedStones[0][1] };
@@ -553,9 +911,6 @@
       };
     }
 
-    /**
-     * 判斷某個空點是否為該顏色的「真眼」（簡易判斷：四周都是同色且至少3個對角是同色或邊界）
-     */
     function isTrueEye(b, r, c, color) {
       if (b[r][c] !== EMPTY) return false;
       const neighbors = getNeighbors(r, c);
@@ -563,25 +918,15 @@
 
       const diags = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
       let friendlyOrEdge = 0;
-      let total = 0;
       for (const [dr, dc] of diags) {
         const nr = r + dr, nc = c + dc;
-        if (!inBounds(nr, nc)) {
-          friendlyOrEdge++;
-        } else {
-          total++;
-          if (b[nr][nc] === color) friendlyOrEdge++;
-        }
-      }
-      // 角落/邊上需全部或幾乎全控；中央至少 3/4
-      if (neighbors.length <= 3) {
-        return friendlyOrEdge >= 3;
+        if (!inBounds(nr, nc) || b[nr][nc] === color) friendlyOrEdge++;
       }
       return friendlyOrEdge >= 3;
     }
 
     // =========================================================================
-    // 4. 繪製高質感木紋棋盤、立體棋子與氣數標記
+    // 6. 繪製木紋棋盤、立體棋子與氣數標記
     // =========================================================================
     let metrics = { size: 500, padding: 30, cell: 50 };
 
@@ -602,9 +947,7 @@
     }
 
     function getStarPoints() {
-      if (boardSize === 9) {
-        return [[2, 2], [2, 6], [6, 2], [6, 6], [4, 4]];
-      }
+      if (boardSize === 9) return [[2, 2], [2, 6], [6, 2], [6, 6], [4, 4]];
       return [[3, 3], [3, 9], [9, 3], [9, 9], [6, 6], [3, 6], [6, 3], [6, 9], [9, 6]];
     }
 
@@ -612,7 +955,6 @@
       const { size, padding, cell } = metrics;
       ctx.clearRect(0, 0, size, size);
 
-      // 1. 溫潤木紋底色漸層
       const woodGrad = ctx.createLinearGradient(0, 0, size, size);
       woodGrad.addColorStop(0, '#e8c88c');
       woodGrad.addColorStop(0.5, '#ddb873');
@@ -620,7 +962,6 @@
       ctx.fillStyle = woodGrad;
       ctx.fillRect(0, 0, size, size);
 
-      // 細緻木紋線條
       ctx.save();
       ctx.strokeStyle = 'rgba(130, 86, 34, 0.08)';
       ctx.lineWidth = 1.2;
@@ -632,28 +973,24 @@
       }
       ctx.restore();
 
-      // 2. 格線
       ctx.strokeStyle = '#4a351c';
       ctx.lineWidth = 1.1;
       for (let i = 0; i < boardSize; i++) {
         const pos = padding + i * cell;
-        // 橫線
         ctx.beginPath();
         ctx.moveTo(padding, pos);
         ctx.lineTo(size - padding, pos);
         ctx.stroke();
-        // 直線
+
         ctx.beginPath();
         ctx.moveTo(pos, padding);
         ctx.lineTo(pos, size - padding);
         ctx.stroke();
       }
 
-      // 外框加粗
       ctx.lineWidth = 2;
       ctx.strokeRect(padding, padding, cell * (boardSize - 1), cell * (boardSize - 1));
 
-      // 3. 星位
       ctx.fillStyle = '#3a2813';
       for (const [sr, sc] of getStarPoints()) {
         ctx.beginPath();
@@ -661,7 +998,6 @@
         ctx.fill();
       }
 
-      // 4. 關卡提示點（溫和翠綠光圈）
       if (hintPoints.length > 0) {
         for (const [hr, hc] of hintPoints) {
           if (board[hr][hc] === EMPTY) {
@@ -680,7 +1016,6 @@
         }
       }
 
-      // 5. 滑鼠懸停預覽落子
       if (hoverPoint && !isAiThinking && !gameOver) {
         const { r, c } = hoverPoint;
         if (inBounds(r, c) && board[r][c] === EMPTY) {
@@ -696,7 +1031,6 @@
         }
       }
 
-      // 6. 預先計算每塊棋的氣數（若開啟顯示氣數）
       const libertyMap = new Map();
       if (showLiberties) {
         const seen = new Set();
@@ -715,7 +1049,6 @@
         }
       }
 
-      // 7. 繪製黑白立體棋子
       const radius = cell * 0.45;
       for (let r = 0; r < boardSize; r++) {
         for (let c = 0; c < boardSize; c++) {
@@ -725,7 +1058,6 @@
           const x = padding + c * cell;
           const y = padding + r * cell;
 
-          // 陰影
           ctx.save();
           ctx.beginPath();
           ctx.arc(x + cell * 0.04, y + cell * 0.07, radius, 0, Math.PI * 2);
@@ -733,7 +1065,6 @@
           ctx.fill();
           ctx.restore();
 
-          // 棋子本體漸層
           ctx.save();
           ctx.beginPath();
           ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -758,14 +1089,12 @@
           }
           ctx.restore();
 
-          // 氣數標記（新手超實用！）
           if (showLiberties) {
             const libs = libertyMap.get(`${r},${c}`);
             const isAtari = libs === 1;
             const isLow = libs === 2;
 
             ctx.save();
-            // 若只剩1氣，加上微紅警示外框
             if (isAtari) {
               ctx.strokeStyle = '#e04f3e';
               ctx.lineWidth = 2.2;
@@ -774,7 +1103,7 @@
               ctx.stroke();
             }
 
-            ctx.font = `700 ${Math.max(10, Math.round(cell * 0.34))}px "Noto Sans TC", sans-serif`;
+            ctx.font = `700 ${Math.max(10, Math.round(cell * 0.34))}px "Inter", "Noto Sans TC", sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             if (isAtari) {
@@ -787,7 +1116,6 @@
             ctx.fillText(libs > 9 ? '9+' : String(libs), x, y + 0.5);
             ctx.restore();
           } else if (lastMove && lastMove.r === r && lastMove.c === c) {
-            // 未開啟氣數時，顯示最後一手標記點
             ctx.save();
             ctx.beginPath();
             ctx.arc(x, y, radius * 0.25, 0, Math.PI * 2);
@@ -796,7 +1124,6 @@
             ctx.restore();
           }
 
-          // 若開啟氣數且為最後一手，用外圈標示
           if (showLiberties && lastMove && lastMove.r === r && lastMove.c === c) {
             ctx.save();
             ctx.strokeStyle = color === BLACK ? '#5eead4' : '#2f6f5e';
@@ -809,7 +1136,6 @@
         }
       }
 
-      // 8. 打劫禁著點標記
       if (koPoint) {
         const x = padding + koPoint.c * cell;
         const y = padding + koPoint.r * cell;
@@ -823,14 +1149,13 @@
     }
 
     // =========================================================================
-    // 5. 指導訊息與介面更新
+    // 7. 指導訊息與狀態列
     // =========================================================================
     function updateCoach(emoji, title, message, addToLog = true) {
       coachEmojiEl.textContent = emoji;
       coachTitleEl.textContent = title;
       coachMsgEl.innerHTML = message;
 
-      // 重新觸發小動畫
       coachBoxEl.classList.remove('toast-anim');
       void coachBoxEl.offsetWidth;
       coachBoxEl.classList.add('toast-anim');
@@ -847,25 +1172,27 @@
     }
 
     function updateStatusUI() {
+      const s = t();
       blackCapEl.textContent = captures[BLACK];
       whiteCapEl.textContent = captures[WHITE];
 
       if (gameOver) {
-        turnTextEl.textContent = '對局已結束';
+        turnTextEl.textContent = s.turnGameOver;
       } else if (currentMode === 'lesson') {
-        turnTextEl.textContent = `關卡 ${activeLevel} 練習（黑子）`;
+        turnTextEl.textContent = s.turnLesson(activeLevel);
         turnStoneEl.className = 'w-4 h-4 rounded-full bg-gradient-to-br from-[#444] to-[#0a0a0a] shadow-inner border border-black/20';
       } else if (currentPlayer === BLACK) {
-        turnTextEl.textContent = '輪到黑子（你）';
+        turnTextEl.textContent = s.turnBlack;
         turnStoneEl.className = 'w-4 h-4 rounded-full bg-gradient-to-br from-[#444] to-[#0a0a0a] shadow-inner border border-black/20';
       } else {
-        turnTextEl.textContent = '白子思考中…';
+        turnTextEl.textContent = s.turnWhite;
         turnStoneEl.className = 'w-4 h-4 rounded-full bg-gradient-to-br from-white to-[#dcdcdc] shadow-inner border border-black/20';
       }
 
-      modeBadgeEl.textContent = currentMode === 'lesson' ? `關卡 ${activeLevel} 練習` : '對練模式';
+      modeBadgeEl.textContent = currentMode === 'lesson'
+        ? s.modeLesson(activeLevel)
+        : s.modePlay(getDiffName());
 
-      // 簡易盤面勝負估算（子數 + 提子）
       let bStones = 0, wStones = 0;
       for (let r = 0; r < boardSize; r++) {
         for (let c = 0; c < boardSize; c++) {
@@ -874,67 +1201,126 @@
         }
       }
       if (bStones + wStones < 4) {
-        scoreEstEl.textContent = '盤面估算：開局階段（黑子先手，白棋貼目 3.5 目）';
+        scoreEstEl.textContent = s.scoreOpening;
       } else {
         const bScore = bStones + captures[BLACK];
         const wScore = wStones + captures[WHITE] + 3.5;
         const diff = Math.abs(bScore - wScore).toFixed(1);
-        const leader = bScore > wScore ? '黑方領先' : '白方領先';
-        scoreEstEl.textContent = `簡易子力估算：黑 ${bScore} vs 白 ${wScore}（${leader}約 ${diff} 目）`;
+        const leader = bScore > wScore ? s.leaderBlack : s.leaderWhite;
+        scoreEstEl.textContent = s.scoreCalc(bScore, wScore, leader, diff);
       }
     }
 
     // =========================================================================
-    // 6. 簡單但聰明的初學者 AI（白子）
+    // 8. 3 級難度 AI 引擎 (Easy / Medium / Hard)
     // =========================================================================
     function chooseAiMove() {
       const candidates = [];
+      const center = (boardSize - 1) / 2;
+
       for (let r = 0; r < boardSize; r++) {
         for (let c = 0; c < boardSize; c++) {
           const res = tryMove(board, r, c, WHITE, koPoint);
           if (!res.valid) continue;
-
-          // 避免填入自己的真眼
           if (isTrueEye(board, r, c, WHITE)) continue;
 
-          let score = Math.random() * 2; // 基礎隨機性
-
-          // 1. 優先：能提吃黑子！
-          if (res.captured.length > 0) {
-            score += 100 + res.captured.length * 25;
-          }
-
-          // 2. 優先：拯救自己只剩 1 氣的棋子
-          for (const [nr, nc] of getNeighbors(r, c)) {
-            if (board[nr][nc] === WHITE) {
-              const wInfo = getGroupAndLiberties(board, nr, nc);
-              if (wInfo.liberties.size === 1 && res.selfLiberties >= 2) {
-                score += 65 + wInfo.stones.length * 8;
-              }
-            }
-          }
-
-          // 3. 喜歡「叫吃」黑子（讓黑子剩 1 氣）
-          for (const [nr, nc] of getNeighbors(r, c)) {
-            if (res.board[nr][nc] === BLACK) {
-              const bInfo = getGroupAndLiberties(res.board, nr, nc);
-              if (bInfo.liberties.size === 1) {
-                score += 32;
-              } else if (bInfo.liberties.size === 2) {
-                score += 8;
-              }
-            }
-          }
-
-          // 4. 避免自己下完就變成自殺邊緣（只剩 1 氣且沒吃到子）
-          if (res.selfLiberties === 1 && res.captured.length === 0) {
-            score -= 40;
-          }
-
-          // 5. 開局偏好靠近星位/中央，避免無意義貼在第一線
+          let score = 0;
+          const distCenter = Math.abs(r - center) + Math.abs(c - center);
           const edgeDist = Math.min(r, c, boardSize - 1 - r, boardSize - 1 - c);
-          if (edgeDist >= 1 && edgeDist <= 3) score += 6;
-          if (edgeDist === 0) score -= 5;
+
+          if (aiDifficulty === 'easy') {
+            // 入門 AI：隨機性高，偏好中央或最後一手附近，偶爾漏掉提吃
+            score = Math.random() * 28 - distCenter * 1.4;
+            if (lastMove) {
+              const distLast = Math.abs(r - lastMove.r) + Math.abs(c - lastMove.c);
+              if (distLast <= 2) score += 10;
+            }
+            if (res.captured.length > 0) score += 26;
+            if (edgeDist === 0) score -= 6;
+          } else if (aiDifficulty === 'medium') {
+            // 進階 AI：積極提吃、救被叫吃的子、製造叫吃、避免自緊氣
+            score = Math.random() * 4;
+            if (res.captured.length > 0) score += 100 + res.captured.length * 25;
+
+            for (const [nr, nc] of getNeighbors(r, c)) {
+              if (board[nr][nc] === WHITE) {
+                const wInfo = getGroupAndLiberties(board, nr, nc);
+                if (wInfo.liberties.size === 1 && res.selfLiberties >= 2) {
+                  score += 68 + wInfo.stones.length * 10;
+                }
+              }
+              if (res.board[nr][nc] === BLACK) {
+                const bInfo = getGroupAndLiberties(res.board, nr, nc);
+                if (bInfo.liberties.size === 1) score += 34;
+                else if (bInfo.liberties.size === 2) score += 9;
+              }
+            }
+
+            if (res.selfLiberties === 1 && res.captured.length === 0) score -= 45;
+            if (edgeDist >= 1 && edgeDist <= 3) score += 6;
+            if (edgeDist === 0) score -= 6;
+          } else {
+            // 挑戰 AI：戰術評分 + 氣數最大化 + 邊角價值 + 1-ply 威脅前瞻
+            score = Math.random() * 1.5;
+
+            // 提吃價值最高
+            if (res.captured.length > 0) {
+              score += 135 + res.captured.length * 38;
+            }
+
+            let whiteFriends = 0;
+            let blackEnemies = 0;
+            for (const [nr, nc] of getNeighbors(r, c)) {
+              if (board[nr][nc] === WHITE) {
+                whiteFriends++;
+                const wInfo = getGroupAndLiberties(board, nr, nc);
+                if (wInfo.liberties.size === 1 && res.selfLiberties >= 2) {
+                  score += 95 + wInfo.stones.length * 15;
+                } else if (wInfo.liberties.size === 2 && res.selfLiberties >= 3) {
+                  score += 20;
+                }
+              } else if (board[nr][nc] === BLACK) {
+                blackEnemies++;
+              }
+            }
+
+            // 檢查對黑子的緊氣/叫吃效果
+            for (const [nr, nc] of getNeighbors(r, c)) {
+              if (res.board[nr][nc] === BLACK) {
+                const bInfo = getGroupAndLiberties(res.board, nr, nc);
+                if (bInfo.liberties.size === 1) score += 52 + bInfo.stones.length * 8;
+                else if (bInfo.liberties.size === 2) score += 16;
+              }
+            }
+
+            // 保護自身氣數，避免無意義自緊氣或被反吃
+            if (res.selfLiberties === 1 && res.captured.length === 0) {
+              score -= 90;
+            } else if (res.selfLiberties >= 3) {
+              score += res.selfLiberties * 3;
+            }
+
+            // 1-ply 前瞻：落子後檢查黑棋是否能立刻提吃這塊白子
+            if (res.selfLiberties === 1 && res.captured.length === 0) {
+              score -= 60;
+            } else {
+              const selfInfo = getGroupAndLiberties(res.board, r, c);
+              if (selfInfo.liberties.size === 2) {
+                // 避免製造虎口/雙叫吃弱點
+                for (const [lr, lc] of selfInfo.libertyList) {
+                  const oppTry = tryMove(res.board, lr, lc, BLACK, res.nextKo);
+                  if (oppTry.valid && oppTry.captured.length > 0) {
+                    score -= 35 * oppTry.captured.length;
+                  }
+                }
+              }
+            }
+
+            // 鼓勵適當的對角連結（小飛/虎口/擋角）
+            if (whiteFriends >= 1 && blackEnemies >= 1) score += 14;
+            if (edgeDist === 2 || edgeDist === 3) score += 11; // 金角銀邊
+            if (edgeDist === 0) score -= 12;
+          }
 
           candidates.push({ r, c, score, res });
         }
@@ -942,11 +1328,17 @@
 
       if (candidates.length === 0) return null;
       candidates.sort((a, b) => b.score - a.score);
+
+      // 入門難度偶爾從前 4 名隨機挑選
+      if (aiDifficulty === 'easy' && candidates.length > 3) {
+        const idx = Math.floor(Math.random() * Math.min(4, candidates.length));
+        return candidates[idx];
+      }
       return candidates[0];
     }
 
     // =========================================================================
-    // 7. 互動關卡定義（4 個核心入門關卡）
+    // 9. 互動關卡定義（4 個核心入門關卡）
     // =========================================================================
     function showLessonFeedback(html, isSuccess = true) {
       lessonFeedbackEl.classList.remove('hidden');
@@ -960,12 +1352,13 @@
       completedLevels.add(level);
       const badge = document.getElementById(`badge-level-${level}`);
       if (badge) {
-        badge.textContent = '已完成 ✓';
-        badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#2f6f5e] text-white font-medium';
+        badge.textContent = t().badgeDone;
+        badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#2f6f5e] text-white font-medium shrink-0';
       }
     }
 
     function loadLevel(level) {
+      const s = t();
       currentMode = 'lesson';
       activeLevel = level;
       gameOver = false;
@@ -979,17 +1372,14 @@
       board = createEmptyBoard(9);
       hintPoints = [];
 
-      // 切換棋盤大小按鈕樣式
       document.getElementById('btn-size-9').className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-[#2f6f5e] text-white shadow-sm transition';
       document.getElementById('btn-size-13').className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-[#5c4b3a] hover:bg-[#ded1b9] transition';
 
-      // 高亮目前選中關卡
       document.querySelectorAll('.level-card').forEach(el => {
         el.classList.toggle('active', Number(el.dataset.level) === level);
       });
 
-      lessonFeedbackEl.classList.add('hidden');
-
+      const lData = s.lessons[level];
       if (level === 1) {
         // 第1關：認識氣與提吃
         board[4][4] = WHITE;
@@ -997,57 +1387,54 @@
         board[5][4] = BLACK;
         board[4][3] = BLACK;
         hintPoints = [[4, 5]];
-        updateCoach('🎯', '關卡 1：提吃白子', '中間的白子只剩 <strong>1 口氣</strong>（右側空點）。點擊綠色提示圈把它最後一氣堵死，體驗「提吃」！', false);
-        showLessonFeedback('<strong>任務目標：</strong>點擊白子右邊的空點，吃掉白子。', true);
+        updateCoach('🎯', lData.coachTitle, lData.coachMsg, false);
       } else if (level === 2) {
-        // 第2關：禁著點（自殺）
-        board[3][4] = WHITE;
-        board[5][4] = WHITE;
-        board[4][3] = WHITE;
-        board[4][5] = WHITE;
-        hintPoints = [[4, 4]];
-        updateCoach('🚫', '關卡 2：認識禁著點', '試著點擊中間被 4 顆白子圍住的空點 <strong>(4,4)</strong>，看看會發生什麼事！', false);
-        showLessonFeedback('<strong>任務目標：</strong>試著點進中間的空點，理解「自殺禁著點」。', true);
-      } else if (level === 3) {
-        // 第3關：做兩眼活棋（呼應右下角實戰題型）
-        // 右下角黑牆
-        board[5][6] = BLACK; board[5][7] = BLACK; board[5][8] = BLACK;
-        board[6][6] = BLACK;
-        board[7][6] = BLACK;
-        board[8][6] = BLACK;
-        // 外圍白子包圍
-        board[4][6] = WHITE; board[4][7] = WHITE; board[4][8] = WHITE;
-        board[5][5] = WHITE; board[6][5] = WHITE; board[7][5] = WHITE; board[8][5] = WHITE;
-        hintPoints = [[7, 7]];
-        updateCoach('👀', '關卡 3：做出兩眼活棋', '就像剛才的實戰照片！右下角黑子被白子包圍了，在中間 <strong>關鍵一點</strong> 落子，就能把它分隔成 <strong>2 個獨立真眼</strong> 變成活棋！', false);
-        showLessonFeedback('<strong>任務目標：</strong>點擊角落內部中間的關鍵點，隔出兩個獨立的「眼」。', true);
-      } else if (level === 4) {
-        // 第4關：救出被叫吃的棋子
+        // 第2關：叫吃與逃跑（長氣）
         board[4][4] = BLACK;
         board[3][4] = WHITE;
         board[4][3] = WHITE;
         board[5][4] = WHITE;
         hintPoints = [[4, 5]];
-        updateCoach('🆘', '關卡 4：救出叫吃黑子', '你的黑子只剩 <strong>1 口氣</strong>（紅色警示），下一手就會被白子吃掉！快點往右邊延伸「長氣」救它！', false);
-        showLessonFeedback('<strong>任務目標：</strong>點擊黑子右邊的空點，讓黑棋變成 3 口氣。', true);
+        updateCoach('🆘', lData.coachTitle, lData.coachMsg, false);
+      } else if (level === 3) {
+        // 第3關：禁著點（自殺規則）
+        board[3][4] = WHITE;
+        board[5][4] = WHITE;
+        board[4][3] = WHITE;
+        board[4][5] = WHITE;
+        hintPoints = [[4, 4]];
+        updateCoach('🚫', lData.coachTitle, lData.coachMsg, false);
+      } else if (level === 4) {
+        // 第4關：做兩眼活棋（角部實戰）
+        board[5][6] = BLACK; board[5][7] = BLACK; board[5][8] = BLACK;
+        board[6][6] = BLACK;
+        board[7][6] = BLACK;
+        board[8][6] = BLACK;
+        board[4][6] = WHITE; board[4][7] = WHITE; board[4][8] = WHITE;
+        board[5][5] = WHITE; board[6][5] = WHITE; board[7][5] = WHITE; board[8][5] = WHITE;
+        hintPoints = [[7, 7]];
+        updateCoach('👀', lData.coachTitle, lData.coachMsg, false);
       }
 
+      showLessonFeedback(lData.taskHtml, true);
       resizeCanvas();
       updateStatusUI();
     }
 
     // =========================================================================
-    // 8. 玩家落子處理邏輯
+    // 10. 玩家落子處理邏輯
     // =========================================================================
     function handleHumanMove(r, c) {
       if (isAiThinking || gameOver) return;
+      const s = t();
 
-      // 關卡 2 特殊教學處理
-      if (currentMode === 'lesson' && activeLevel === 2 && r === 4 && c === 4) {
+      // 關卡 3：禁著點（自殺）教學攔截
+      if (currentMode === 'lesson' && activeLevel === 3 && r === 4 && c === 4) {
         playErrorSound();
-        updateCoach('🚫', '這裡是「禁著點」（自殺）！', '你點進去後四周沒有氣，而且也不能吃掉任何白子，所以圍棋規則<strong>禁止</strong>這一步，避免無意義的自殺喔！', true);
-        showLessonFeedback('✅ <strong>答對了！</strong>你已經親眼認識「禁著點」：沒有氣且不能提吃對方的地方不能落子。', true);
-        markLevelComplete(2);
+        const lData = s.lessons[3];
+        updateCoach('🚫', lData.successCoachTitle, lData.successCoachMsg, true);
+        showLessonFeedback(lData.successHtml, true);
+        markLevelComplete(3);
         return;
       }
 
@@ -1055,14 +1442,13 @@
       if (!res.valid) {
         playErrorSound();
         if (res.reason === 'suicide') {
-          updateCoach('🚫', '禁著點（自殺）提醒', '這裡是<strong>自殺禁著點</strong>，因為落子後沒有任何氣，且無法提吃對方棋子喔！請換一個位置。', true);
+          updateCoach('🚫', s.errSuicideTitle, s.errSuicideMsg, true);
         } else if (res.reason === 'ko') {
-          updateCoach('♻️', '打劫規則限制', '這裡剛發生「打劫」提吃，為了避免無限循環，規則規定<strong>不能立刻回提</strong>，請先下其他地方。', true);
+          updateCoach('♻️', s.errKoTitle, s.errKoMsg, true);
         }
         return;
       }
 
-      // 紀錄歷史以便悔棋
       history.push({
         board: cloneBoard(board),
         captures: { ...captures },
@@ -1071,7 +1457,6 @@
         currentPlayer
       });
 
-      // 套用落子
       board = res.board;
       lastMove = { r, c };
       koPoint = res.nextKo;
@@ -1085,19 +1470,16 @@
       drawBoard();
       updateStatusUI();
 
-      // 若為關卡模式，檢查是否過關
       if (currentMode === 'lesson') {
         checkLessonCompletion(r, c, res);
         return;
       }
 
-      // 對練模式：給出即時指導
       if (res.captured.length > 0) {
-        updateCoach('🎉', '漂亮！提吃成功', `你剛才吃掉了 <strong>${res.captured.length}</strong> 顆白子！被提吃的地方會變成空點。`);
+        updateCoach('🎉', s.moveCaptureTitle, s.moveCaptureMsg(res.captured.length));
       } else if (res.selfLiberties === 1) {
-        updateCoach('⚠️', '注意：叫吃（只剩 1 氣）', '你剛剛下的這塊黑子只剩 <strong>1 口氣</strong>！如果下一手不救它，白子就可能吃掉喔。');
+        updateCoach('⚠️', s.moveSelfAtariTitle, s.moveSelfAtariMsg);
       } else {
-        // 檢查是否叫吃白子
         let putWhiteInAtari = false;
         for (const [nr, nc] of getNeighbors(r, c)) {
           if (board[nr][nc] === WHITE && getGroupAndLiberties(board, nr, nc).liberties.size === 1) {
@@ -1106,13 +1488,12 @@
           }
         }
         if (putWhiteInAtari) {
-          updateCoach('⚔️', '好棋！叫吃白子', '你把白子逼到只剩 <strong>1 口氣（叫吃）</strong> 了！白子下一手得趕快逃跑。');
+          updateCoach('⚔️', s.moveAtariWhiteTitle, s.moveAtariWhiteMsg);
         } else {
-          updateCoach('✨', '落子完成', `這塊黑子目前有 <strong>${res.selfLiberties}</strong> 口氣，狀態安全。輪到白子思考。`, false);
+          updateCoach('✨', s.moveNormalTitle, s.moveNormalMsg(res.selfLiberties), false);
         }
       }
 
-      // 換 AI 思考落子
       currentPlayer = WHITE;
       isAiThinking = true;
       updateStatusUI();
@@ -1125,7 +1506,7 @@
         const aiChoice = chooseAiMove();
         if (!aiChoice) {
           consecutivePasses++;
-          updateCoach('⏭', '白子選擇虛手（Pass）', '白子覺得盤面上沒有合適的落子點了，輪到你下。');
+          updateCoach('⏭', t().aiPassTitle, t().aiPassMsg);
         } else {
           board = aiChoice.res.board;
           lastMove = { r: aiChoice.r, c: aiChoice.c };
@@ -1134,7 +1515,7 @@
           if (aiChoice.res.captured.length > 0) {
             captures[WHITE] += aiChoice.res.captured.length;
             playStoneSound(true);
-            updateCoach('😮', '白子提吃了你的棋子！', `白子剛才吃掉了 <strong>${aiChoice.res.captured.length}</strong> 顆黑子，留意保護氣較少的棋子喔！`);
+            updateCoach('😮', t().aiCaptureTitle, t().aiCaptureMsg(aiChoice.res.captured.length));
           } else {
             playStoneSound(false);
           }
@@ -1143,35 +1524,39 @@
         isAiThinking = false;
         drawBoard();
         updateStatusUI();
-      }, 420);
+      }, 360);
     }
 
     function checkLessonCompletion(r, c, res) {
+      const s = t();
       if (activeLevel === 1 && res.captured.length >= 1) {
         markLevelComplete(1);
         hintPoints = [];
         drawBoard();
-        showLessonFeedback('🎉 <strong>太棒了！你成功提吃了白子！</strong> 只要把對方的氣全部堵死，就能把整塊棋子提走。', true);
-        updateCoach('🎉', '關卡 1 通關！', '這就是「提吃」的基礎規則，試著點選「關卡 2」繼續學習吧！');
-      } else if (activeLevel === 3 && r === 7 && c === 7) {
-        markLevelComplete(3);
+        const lData = s.lessons[1];
+        showLessonFeedback(lData.successHtml, true);
+        updateCoach('🎉', lData.successCoachTitle, lData.successCoachMsg);
+      } else if (activeLevel === 2 && r === 4 && c === 5) {
+        markLevelComplete(2);
         hintPoints = [];
         drawBoard();
-        showLessonFeedback('🎉 <strong>完美做活！</strong> 你現在擁有 <strong>2 個獨立的空點（真眼）</strong>：上方 1 格、下方 1 格。白子永遠無法一口氣填滿，這塊黑棋已經是<strong>活棋</strong>！', true);
-        updateCoach('👀', '關卡 3 通關！', '記住這個口訣：「<strong>兩眼活棋</strong>」！無論對方怎麼圍，只要有兩個獨立的眼就絕對安全。');
-      } else if (activeLevel === 4 && r === 4 && c === 5) {
+        const lData = s.lessons[2];
+        showLessonFeedback(lData.successHtml, true);
+        updateCoach('💪', lData.successCoachTitle, lData.successCoachMsg);
+      } else if (activeLevel === 4 && r === 7 && c === 7) {
         markLevelComplete(4);
         hintPoints = [];
         drawBoard();
-        showLessonFeedback('🎉 <strong>成功逃出！</strong> 黑子連成兩顆後，氣從 1 口增加為 <strong>3 口</strong>，不再處於叫吃危險中。', true);
-        updateCoach('💪', '關卡 4 通關！', '你已經學會四大基礎規則！隨時可以點選「返回 AI 自由對練模式」開始實戰。');
+        const lData = s.lessons[4];
+        showLessonFeedback(lData.successHtml, true);
+        updateCoach('👀', lData.successCoachTitle, lData.successCoachMsg);
       } else {
-        showLessonFeedback('💡 還沒到達本關最佳位置，試著點選棋盤上<strong>綠色提示圈</strong>的位置再試一次！', false);
+        showLessonFeedback(s.lessonWrong, false);
       }
     }
 
     // =========================================================================
-    // 9. 事件綁定
+    // 11. 事件綁定
     // =========================================================================
     function getBoardCoordsFromEvent(e) {
       const rect = canvas.getBoundingClientRect();
@@ -1184,11 +1569,7 @@
 
     canvas.addEventListener('mousemove', (e) => {
       const pt = getBoardCoordsFromEvent(e);
-      if (inBounds(pt.r, pt.c)) {
-        hoverPoint = pt;
-      } else {
-        hoverPoint = null;
-      }
+      hoverPoint = inBounds(pt.r, pt.c) ? pt : null;
       drawBoard();
     });
 
@@ -1199,9 +1580,30 @@
 
     canvas.addEventListener('click', (e) => {
       const pt = getBoardCoordsFromEvent(e);
-      if (inBounds(pt.r, pt.c)) {
-        handleHumanMove(pt.r, pt.c);
-      }
+      if (inBounds(pt.r, pt.c)) handleHumanMove(pt.r, pt.c);
+    });
+
+    // 語言切換
+    document.getElementById('btn-lang').addEventListener('click', () => {
+      currentLang = currentLang === 'zh' ? 'en' : 'zh';
+      localStorage.setItem('weiqi_lang', currentLang);
+      applyLanguage();
+    });
+
+    // AI 難度切換
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aiDifficulty = btn.dataset.diff;
+        localStorage.setItem('weiqi_diff', aiDifficulty);
+        document.querySelectorAll('.diff-btn').forEach(b => {
+          const isActive = b.dataset.diff === aiDifficulty;
+          b.classList.toggle('active', isActive);
+          b.classList.toggle('text-[#5c4b3a]', !isActive);
+        });
+        const s = t();
+        updateStatusUI();
+        updateCoach('🤖', s.diffChangedTitle(getDiffName()), s.diffChangedMsg[aiDifficulty], true);
+      });
     });
 
     // 頁籤切換
@@ -1233,12 +1635,10 @@
     tabGuide.addEventListener('click', () => switchTab('guide'));
     tabLessons.addEventListener('click', () => switchTab('lessons'));
 
-    // 關卡點擊
     document.querySelectorAll('.level-card').forEach(btn => {
       btn.addEventListener('click', () => loadLevel(Number(btn.dataset.level)));
     });
 
-    // 返回自由對練
     function startPlayMode(size = boardSize) {
       currentMode = 'play';
       activeLevel = null;
@@ -1257,7 +1657,7 @@
       document.querySelectorAll('.level-card').forEach(el => el.classList.remove('active'));
       resizeCanvas();
       updateStatusUI();
-      updateCoach('👋', `開始 ${size}×${size} 對練模式`, '你執<strong>黑子先行</strong>。隨時可以開啟或關閉「顯示棋子氣數」來輔助判斷死活！', false);
+      updateCoach('👋', t().startPlayTitle(size, getDiffName()), t().startPlayMsg, false);
     }
 
     document.getElementById('btn-back-play').addEventListener('click', () => {
@@ -1265,7 +1665,6 @@
       switchTab('guide');
     });
 
-    // 棋盤尺寸切換
     document.getElementById('btn-size-9').addEventListener('click', () => {
       document.getElementById('btn-size-9').className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-[#2f6f5e] text-white shadow-sm transition';
       document.getElementById('btn-size-13').className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-[#5c4b3a] hover:bg-[#ded1b9] transition';
@@ -1278,7 +1677,6 @@
       startPlayMode(13);
     });
 
-    // 悔棋
     document.getElementById('btn-undo').addEventListener('click', () => {
       if (isAiThinking || history.length === 0) return;
       const prev = history.pop();
@@ -1290,20 +1688,19 @@
       gameOver = false;
       drawBoard();
       updateStatusUI();
-      updateCoach('↩', '已悔棋', '回到上一步棋盤狀態，請重新思考你的落子。', false);
+      updateCoach('↩', t().undoTitle, t().undoMsg, false);
     });
 
-    // 虛手
     document.getElementById('btn-pass').addEventListener('click', () => {
       if (isAiThinking || gameOver || currentMode === 'lesson') return;
       consecutivePasses++;
       if (consecutivePasses >= 2) {
         gameOver = true;
-        updateCoach('🏁', '對局結束', '雙方連續虛手，對局結束！你可以查看下方的簡易子力估算，或按「重新開始」再來一局。');
+        updateCoach('🏁', t().gameOverTitle, t().gameOverMsg);
         updateStatusUI();
         return;
       }
-      updateCoach('⏭', '你選擇了虛手（Pass）', '輪到白子落子。');
+      updateCoach('⏭', t().passTitle, t().passMsg);
       currentPlayer = WHITE;
       isAiThinking = true;
       updateStatusUI();
@@ -1312,7 +1709,7 @@
         if (!aiChoice) {
           consecutivePasses++;
           gameOver = true;
-          updateCoach('🏁', '雙方虛手，對局結束', '本局結束！感謝對練，點擊「重新開始」即可再下一盤。');
+          updateCoach('🏁', t().gameOverTitle, t().gameOverMsg);
         } else {
           board = aiChoice.res.board;
           lastMove = { r: aiChoice.r, c: aiChoice.c };
@@ -1326,7 +1723,6 @@
       }, 350);
     });
 
-    // 重新開始
     document.getElementById('btn-reset').addEventListener('click', () => {
       if (currentMode === 'lesson' && activeLevel) {
         loadLevel(activeLevel);
@@ -1335,29 +1731,30 @@
       }
     });
 
-    // 氣數顯示開關
     document.getElementById('toggle-liberties').addEventListener('change', (e) => {
       showLiberties = e.target.checked;
       drawBoard();
     });
 
-    // 音效開關
     document.getElementById('btn-sound').addEventListener('click', () => {
       soundEnabled = !soundEnabled;
       document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
     });
 
-    // 清除紀錄
     document.getElementById('btn-clear-log').addEventListener('click', () => {
       coachLogEl.innerHTML = '';
     });
 
-    // 視窗縮放自適應
     window.addEventListener('resize', resizeCanvas);
 
-    // 啟動程式
     window.onload = function () {
+      const li = document.createElement('li');
+      li.className = 'p-2.5 rounded-xl bg-[#faf6ee] border border-[#ebe0ce]';
+      li.innerHTML = t().initialLog;
+      coachLogEl.appendChild(li);
+
       startPlayMode(9);
+      applyLanguage();
     };
   </script>
 </body>
