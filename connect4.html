@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Connect 4</title>
+  <title>四子棋 Connect 4</title>
   <style>
     :root {
       --bg-top: #0f172a;
@@ -22,7 +22,6 @@
       --p2: #facc15;
       --p2-light: #fef08a;
       --p2-dark: #a16207;
-      --accent: #38bdf8;
       --win-glow: #4ade80;
     }
 
@@ -35,7 +34,7 @@
 
     body {
       min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", Helvetica, Arial, sans-serif;
       background: linear-gradient(160deg, var(--bg-top), var(--bg-bottom));
       color: var(--text);
       display: flex;
@@ -48,7 +47,7 @@
 
     .app {
       width: 100%;
-      max-width: 600px;
+      max-width: 580px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -60,14 +59,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
     h1 {
-      font-size: 1.6rem;
+      font-size: 1.5rem;
       font-weight: 800;
-      letter-spacing: -0.02em;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -102,16 +100,10 @@
       font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s, transform 0.1s, border-color 0.15s;
     }
 
     select:hover, button:hover {
       background: rgba(51, 65, 85, 0.95);
-      border-color: rgba(148, 163, 184, 0.45);
-    }
-
-    button:active {
-      transform: scale(0.97);
     }
 
     button.primary {
@@ -120,6 +112,11 @@
     }
     button.primary:hover {
       background: #1d4ed8;
+    }
+
+    button.lang-btn {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
     }
 
     .scoreboard {
@@ -138,16 +135,15 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     .score-card.active.p1 {
       border-color: var(--p1);
-      box-shadow: 0 0 18px rgba(239, 68, 68, 0.25);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.35);
     }
     .score-card.active.p2 {
       border-color: var(--p2);
-      box-shadow: 0 0 18px rgba(250, 204, 21, 0.25);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
     }
 
     .player-label {
@@ -170,7 +166,6 @@
     .score-val {
       font-size: 1.35rem;
       font-weight: 800;
-      font-variant-numeric: tabular-nums;
     }
 
     .draw-card {
@@ -191,10 +186,9 @@
     .status-bar {
       width: 100%;
       text-align: center;
-      font-size: 1rem;
+      font-size: 1.05rem;
       font-weight: 700;
-      min-height: 26px;
-      color: var(--text);
+      min-height: 28px;
     }
     .status-bar.win {
       color: var(--win-glow);
@@ -202,19 +196,18 @@
 
     .board-wrapper {
       width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      max-width: 560px;
+      margin: 0 auto;
     }
 
     .preview-row {
       width: 100%;
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: clamp(5px, 1.4vw, 10px);
-      padding: 0 clamp(8px, 2vw, 14px);
+      gap: 8px;
+      padding: 0 12px;
       margin-bottom: 6px;
-      height: clamp(28px, 6vw, 44px);
+      height: 40px;
     }
 
     .preview-slot {
@@ -224,35 +217,33 @@
     }
 
     .preview-disc {
-      width: 72%;
-      aspect-ratio: 1 / 1;
+      width: 70%;
+      padding-top: 70%;
       border-radius: 50%;
       opacity: 0;
-      transform: translateY(-6px);
-      transition: opacity 0.12s ease, transform 0.12s ease;
+      transition: opacity 0.12s ease;
     }
     .preview-disc.show {
-      opacity: 0.85;
-      transform: translateY(0);
+      opacity: 0.9;
     }
     .preview-disc.p1 { background: radial-gradient(circle at 35% 35%, var(--p1-light), var(--p1) 60%, var(--p1-dark)); }
     .preview-disc.p2 { background: radial-gradient(circle at 35% 35%, var(--p2-light), var(--p2) 60%, var(--p2-dark)); }
 
     .board {
-      position: relative;
       width: 100%;
       background: linear-gradient(180deg, var(--board-blue), var(--board-blue-dark));
       border: 3px solid var(--board-bevel);
       border-radius: 18px;
-      padding: clamp(8px, 2vw, 14px);
+      padding: 12px;
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: clamp(5px, 1.4vw, 10px);
+      gap: 8px;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45), inset 0 2px 6px rgba(255, 255, 255, 0.2);
     }
 
     .cell {
-      aspect-ratio: 1 / 1;
+      width: 100%;
+      padding-top: 100%;
       background: var(--slot-empty);
       border-radius: 50%;
       position: relative;
@@ -262,12 +253,12 @@
     }
 
     .disc {
+      position: absolute;
+      top: 0;
+      left: 0;
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      position: absolute;
-      inset: 0;
-      will-change: transform;
     }
 
     .disc.p1 {
@@ -281,11 +272,11 @@
     }
 
     .disc.drop {
-      animation: dropIn 0.38s cubic-bezier(0.32, 0.04, 0.5, 1) forwards;
+      animation: dropIn 0.35s cubic-bezier(0.32, 0.04, 0.5, 1) forwards;
     }
 
     @keyframes dropIn {
-      0% { transform: translateY(var(--drop-start, -300px)); }
+      0% { transform: translateY(-280px); }
       72% { transform: translateY(0); }
       86% { transform: translateY(-10%); }
       100% { transform: translateY(0); }
@@ -294,15 +285,6 @@
     .cell.win {
       box-shadow: 0 0 0 3px var(--win-glow), 0 0 18px var(--win-glow);
       z-index: 2;
-    }
-
-    .cell.win .disc {
-      animation: pulseWin 0.9s ease-in-out infinite alternate;
-    }
-
-    @keyframes pulseWin {
-      from { filter: brightness(1); }
-      to { filter: brightness(1.28); }
     }
 
     .footer-hint {
@@ -316,7 +298,6 @@
       border: 1px solid var(--border);
       border-radius: 4px;
       padding: 1px 5px;
-      font-family: inherit;
       color: var(--text);
     }
 
@@ -333,19 +314,20 @@
     <header>
       <h1>
         <span class="dot-pair"><span class="r"></span><span class="y"></span></span>
-        Connect 4
+        <span id="appTitle">四子棋 Connect 4</span>
       </h1>
       <div class="controls-top">
-        <select id="modeSelect" aria-label="Game mode">
-          <option value="ai">vs. AI</option>
-          <option value="pvp">2-Player Local</option>
+        <select id="modeSelect">
+          <option value="ai" id="optModeAI">對戰電腦 (AI)</option>
+          <option value="pvp" id="optModePVP">雙人對戰</option>
         </select>
-        <select id="diffSelect" aria-label="AI difficulty">
-          <option value="easy">Easy</option>
-          <option value="medium" selected>Medium</option>
-          <option value="hard">Hard</option>
+        <select id="diffSelect">
+          <option value="easy" id="optDiffEasy">簡單</option>
+          <option value="medium" id="optDiffMedium" selected>中等</option>
+          <option value="hard" id="optDiffHard">困難</option>
         </select>
-        <button id="muteBtn" title="Toggle Sound">Sound: On</button>
+        <button id="muteBtn">音效：開</button>
+        <button id="langBtn" class="lang-btn">中文/English</button>
       </div>
     </header>
 
@@ -353,24 +335,24 @@
       <div class="score-card p1 active" id="cardP1">
         <div class="player-label">
           <span class="badge p1"></span>
-          <span id="p1Name">Red</span>
+          <span id="p1Name">紅方</span>
         </div>
         <span class="score-val" id="scoreP1">0</span>
       </div>
       <div class="draw-card">
-        Draws
+        <span id="drawLabel">平手</span>
         <strong id="scoreDraw">0</strong>
       </div>
       <div class="score-card p2" id="cardP2">
         <div class="player-label">
           <span class="badge p2"></span>
-          <span id="p2Name">AI (Yellow)</span>
+          <span id="p2Name">電腦 (黃方)</span>
         </div>
         <span class="score-val" id="scoreP2">0</span>
       </div>
     </section>
 
-    <div class="status-bar" id="statusBar">Red's turn</div>
+    <div class="status-bar" id="statusBar">輪到紅方</div>
 
     <div class="board-wrapper">
       <div class="preview-row" id="previewRow"></div>
@@ -378,23 +360,87 @@
     </div>
 
     <div class="actions-bottom">
-      <button class="primary" id="newGameBtn">New Game</button>
-      <button id="resetScoreBtn">Reset Scores</button>
+      <button class="primary" id="newGameBtn">開新局</button>
+      <button id="resetScoreBtn">重置比分</button>
     </div>
 
-    <div class="footer-hint">
-      Click or tap any column, or press keys <kbd>1</kbd>–<kbd>7</kbd> to drop a disc.
+    <div class="footer-hint" id="footerHint">
+      點擊任意直行，或按鍵盤 <kbd>1</kbd>–<kbd>7</kbd> 落子。
     </div>
   </div>
 
   <script>
-    (() => {
+    (function () {
       const ROWS = 6;
       const COLS = 7;
       const EMPTY = 0;
-      const P1 = 1; // Red
-      const P2 = 2; // Yellow / AI
+      const P1 = 1;
+      const P2 = 2;
 
+      const I18N = {
+        en: {
+          title: 'Connect 4',
+          modeAI: 'vs. AI',
+          modePVP: '2-Player Local',
+          diffEasy: 'Easy',
+          diffMedium: 'Medium',
+          diffHard: 'Hard',
+          soundOn: 'Sound: On',
+          soundOff: 'Sound: Off',
+          langToggle: '中文/English',
+          p1Name: 'Red',
+          p2NameAI: 'AI (Yellow)',
+          p2NamePVP: 'Yellow',
+          draws: 'Draws',
+          turnRed: "Red's turn",
+          turnYellow: "Yellow's turn",
+          turnAI: "AI's turn",
+          aiThinking: 'AI is thinking...',
+          winRed: 'Red wins!',
+          winYellow: 'Yellow wins!',
+          winAI: 'AI wins!',
+          drawResult: "It's a draw!",
+          newGame: 'New Game',
+          resetScores: 'Reset Scores',
+          hint: 'Click or tap any column, or press keys <kbd>1</kbd>–<kbd>7</kbd> to drop a disc.'
+        },
+        zh: {
+          title: '四子棋 Connect 4',
+          modeAI: '對戰電腦 (AI)',
+          modePVP: '雙人對戰',
+          diffEasy: '簡單',
+          diffMedium: '中等',
+          diffHard: '困難',
+          soundOn: '音效：開',
+          soundOff: '音效：關',
+          langToggle: '中文/English',
+          p1Name: '紅方',
+          p2NameAI: '電腦 (黃方)',
+          p2NamePVP: '黃方',
+          draws: '平手',
+          turnRed: '輪到紅方',
+          turnYellow: '輪到黃方',
+          turnAI: '輪到電腦',
+          aiThinking: '電腦思考中...',
+          winRed: '紅方獲勝！',
+          winYellow: '黃方獲勝！',
+          winAI: '電腦獲勝！',
+          drawResult: '雙方平手！',
+          newGame: '開新局',
+          resetScores: '重置比分',
+          hint: '點擊任意直行，或按鍵盤 <kbd>1</kbd>–<kbd>7</kbd> 落子。'
+        }
+      };
+
+      const appTitle = document.getElementById('appTitle');
+      const optModeAI = document.getElementById('optModeAI');
+      const optModePVP = document.getElementById('optModePVP');
+      const optDiffEasy = document.getElementById('optDiffEasy');
+      const optDiffMedium = document.getElementById('optDiffMedium');
+      const optDiffHard = document.getElementById('optDiffHard');
+      const drawLabel = document.getElementById('drawLabel');
+      const footerHint = document.getElementById('footerHint');
+      const langBtn = document.getElementById('langBtn');
       const boardEl = document.getElementById('board');
       const previewRowEl = document.getElementById('previewRow');
       const statusBar = document.getElementById('statusBar');
@@ -408,67 +454,97 @@
       const scoreDrawEl = document.getElementById('scoreDraw');
       const cardP1 = document.getElementById('cardP1');
       const cardP2 = document.getElementById('cardP2');
+      const p1NameEl = document.getElementById('p1Name');
       const p2NameEl = document.getElementById('p2Name');
+
+      let lang = 'zh';
+      try {
+        const savedLang = localStorage.getItem('connect4_lang_v1');
+        if (savedLang === 'en' || savedLang === 'zh') lang = savedLang;
+      } catch (e) {}
+
+      let scores = { p1: 0, p2: 0, draw: 0 };
+      try {
+        const savedScores = localStorage.getItem('connect4_scores_v1');
+        if (savedScores) scores = JSON.parse(savedScores);
+      } catch (e) {}
 
       let board = [];
       let currentPlayer = P1;
-      let startingPlayer = P1;
+      let startingPlayer = P2;
       let gameOver = false;
+      let gameResult = null;
       let isAnimating = false;
+      let isAIThinking = false;
       let hoverCol = -1;
       let muted = false;
       let aiTimer = null;
 
-      let scores = loadScores();
+      function t(key) { return I18N[lang][key]; }
 
-      // Web Audio API (no external audio files needed)
+      function saveLang() {
+        try { localStorage.setItem('connect4_lang_v1', lang); } catch (e) {}
+      }
+
+      function saveScores() {
+        try { localStorage.setItem('connect4_scores_v1', JSON.stringify(scores)); } catch (e) {}
+      }
+
+      function applyLanguage() {
+        document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+        document.title = t('title');
+        appTitle.textContent = t('title');
+        optModeAI.textContent = t('modeAI');
+        optModePVP.textContent = t('modePVP');
+        optDiffEasy.textContent = t('diffEasy');
+        optDiffMedium.textContent = t('diffMedium');
+        optDiffHard.textContent = t('diffHard');
+        muteBtn.textContent = muted ? t('soundOff') : t('soundOn');
+        langBtn.textContent = t('langToggle');
+        p1NameEl.textContent = t('p1Name');
+        drawLabel.textContent = t('draws');
+        newGameBtn.textContent = t('newGame');
+        resetScoreBtn.textContent = t('resetScores');
+        footerHint.innerHTML = t('hint');
+        updateScoreUI();
+        updateStatus();
+      }
+
       let audioCtx = null;
-      function playTone(freq, duration, type = 'sine', vol = 0.08, slideTo = null) {
+      function playTone(freq, duration, type, vol, slideTo) {
         if (muted) return;
         try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
           if (audioCtx.state === 'suspended') audioCtx.resume();
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = type;
+          osc.type = type || 'sine';
           osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
           if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
-          gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+          gain.gain.setValueAtTime(vol || 0.08, audioCtx.currentTime);
           gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
           osc.start();
           osc.stop(audioCtx.currentTime + duration);
-        } catch (_) {}
+        } catch (e) {}
       }
 
       function soundDrop() { playTone(260, 0.14, 'triangle', 0.1, 110); }
       function soundWin() {
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-          setTimeout(() => playTone(f, 0.22, 'triangle', 0.09), i * 85);
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+          setTimeout(function () { playTone(f, 0.22, 'triangle', 0.09, null); }, i * 85);
         });
       }
       function soundDraw() { playTone(220, 0.35, 'sawtooth', 0.05, 160); }
-
-      function loadScores() {
-        try {
-          const saved = localStorage.getItem('connect4_scores_v1');
-          if (saved) return JSON.parse(saved);
-        } catch (_) {}
-        return { p1: 0, p2: 0, draw: 0 };
-      }
-
-      function saveScores() {
-        try {
-          localStorage.setItem('connect4_scores_v1', JSON.stringify(scores));
-        } catch (_) {}
-      }
 
       function updateScoreUI() {
         scoreP1El.textContent = scores.p1;
         scoreP2El.textContent = scores.p2;
         scoreDrawEl.textContent = scores.draw;
-        p2NameEl.textContent = modeSelect.value === 'ai' ? 'AI (Yellow)' : 'Yellow';
+        p2NameEl.textContent = modeSelect.value === 'ai' ? t('p2NameAI') : t('p2NamePVP');
       }
 
       function initBoardDOM() {
@@ -480,7 +556,6 @@
           pSlot.className = 'preview-slot';
           const pDisc = document.createElement('div');
           pDisc.className = 'preview-disc';
-          pDisc.dataset.col = c;
           pSlot.appendChild(pDisc);
           previewRowEl.appendChild(pSlot);
         }
@@ -491,60 +566,78 @@
             cell.className = 'cell';
             cell.dataset.row = r;
             cell.dataset.col = c;
-            cell.addEventListener('mouseenter', () => {
+            cell.addEventListener('mouseenter', function () {
               hoverCol = c;
               updatePreview();
             });
-            cell.addEventListener('click', () => handleColumnClick(c));
+            cell.addEventListener('click', function () {
+              handleColumnClick(c);
+            });
             boardEl.appendChild(cell);
           }
         }
 
-        boardEl.addEventListener('mouseleave', () => {
+        boardEl.addEventListener('mouseleave', function () {
           hoverCol = -1;
           updatePreview();
         });
       }
 
       function getCellEl(r, c) {
-        return boardEl.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`);
+        return boardEl.querySelector('.cell[data-row="' + r + '"][data-col="' + c + '"]');
       }
 
       function updatePreview() {
         const discs = previewRowEl.querySelectorAll('.preview-disc');
         const isHumanTurn = !gameOver && !isAnimating && !(modeSelect.value === 'ai' && currentPlayer === P2);
-        discs.forEach((d, c) => {
-          d.className = 'preview-disc';
+        for (let c = 0; c < discs.length; c++) {
+          discs[c].className = 'preview-disc';
           if (isHumanTurn && c === hoverCol && getAvailableRow(board, c) !== -1) {
-            d.classList.add('show', currentPlayer === P1 ? 'p1' : 'p2');
+            discs[c].classList.add('show', currentPlayer === P1 ? 'p1' : 'p2');
           }
-        });
+        }
       }
 
       function updateStatus() {
         cardP1.classList.toggle('active', !gameOver && currentPlayer === P1);
         cardP2.classList.toggle('active', !gameOver && currentPlayer === P2);
-        if (!gameOver) {
-          statusBar.classList.remove('win');
-          const name = currentPlayer === P1 ? 'Red' : (modeSelect.value === 'ai' ? 'AI' : 'Yellow');
-          statusBar.textContent = `${name}'s turn`;
+        if (gameOver) {
+          if (gameResult === 'p1') {
+            statusBar.textContent = t('winRed');
+            statusBar.classList.add('win');
+          } else if (gameResult === 'p2') {
+            statusBar.textContent = modeSelect.value === 'ai' ? t('winAI') : t('winYellow');
+            statusBar.classList.add('win');
+          } else {
+            statusBar.textContent = t('drawResult');
+            statusBar.classList.remove('win');
+          }
+          return;
         }
+        statusBar.classList.remove('win');
+        if (isAIThinking) statusBar.textContent = t('aiThinking');
+        else if (currentPlayer === P1) statusBar.textContent = t('turnRed');
+        else statusBar.textContent = modeSelect.value === 'ai' ? t('turnAI') : t('turnYellow');
       }
 
-      function startNewGame(alternate = true) {
+      function startNewGame(alternate) {
         if (aiTimer) clearTimeout(aiTimer);
-        board = Array.from({ length: ROWS }, () => Array(COLS).fill(EMPTY));
-        gameOver = false;
-        isAnimating = false;
-        if (alternate) {
-          startingPlayer = startingPlayer === P1 ? P2 : P1;
+        board = [];
+        for (let r = 0; r < ROWS; r++) {
+          board.push([0, 0, 0, 0, 0, 0, 0]);
         }
+        gameOver = false;
+        gameResult = null;
+        isAnimating = false;
+        isAIThinking = false;
+        if (alternate) startingPlayer = startingPlayer === P1 ? P2 : P1;
         currentPlayer = startingPlayer;
 
-        boardEl.querySelectorAll('.cell').forEach(cell => {
-          cell.classList.remove('win');
-          cell.innerHTML = '';
-        });
+        const cells = boardEl.querySelectorAll('.cell');
+        for (let i = 0; i < cells.length; i++) {
+          cells[i].classList.remove('win');
+          cells[i].innerHTML = '';
+        }
 
         diffSelect.style.display = modeSelect.value === 'ai' ? 'inline-block' : 'none';
         updateScoreUI();
@@ -574,30 +667,25 @@
         if (row === -1) return;
 
         isAnimating = true;
+        isAIThinking = false;
         board[row][col] = currentPlayer;
         const cell = getCellEl(row, col);
         const disc = document.createElement('div');
-        disc.className = `disc ${currentPlayer === P1 ? 'p1' : 'p2'} drop`;
-        const cellSize = cell.getBoundingClientRect().height || 64;
-        disc.style.setProperty('--drop-start', `-${(row + 1) * (cellSize + 10)}px`);
+        disc.className = 'disc ' + (currentPlayer === P1 ? 'p1' : 'p2') + ' drop';
         cell.appendChild(disc);
         updatePreview();
 
-        setTimeout(() => {
+        setTimeout(function () {
           soundDrop();
           const winCells = findWinningCells(board, row, col, currentPlayer);
           if (winCells) {
             gameOver = true;
             isAnimating = false;
-            winCells.forEach(([wr, wc]) => getCellEl(wr, wc).classList.add('win'));
-            if (currentPlayer === P1) {
-              scores.p1++;
-              statusBar.textContent = 'Red wins!';
-            } else {
-              scores.p2++;
-              statusBar.textContent = modeSelect.value === 'ai' ? 'AI wins!' : 'Yellow wins!';
-            }
-            statusBar.classList.add('win');
+            winCells.forEach(function (pair) {
+              getCellEl(pair[0], pair[1]).classList.add('win');
+            });
+            if (currentPlayer === P1) { scores.p1++; gameResult = 'p1'; }
+            else { scores.p2++; gameResult = 'p2'; }
             saveScores();
             updateScoreUI();
             updateStatus();
@@ -605,11 +693,11 @@
             return;
           }
 
-          if (isBoardFull(board)) {
+          if (board[0].every(function (v) { return v !== EMPTY; })) {
             gameOver = true;
             isAnimating = false;
             scores.draw++;
-            statusBar.textContent = "It's a draw!";
+            gameResult = 'draw';
             saveScores();
             updateScoreUI();
             updateStatus();
@@ -625,53 +713,44 @@
           if (modeSelect.value === 'ai' && currentPlayer === P2) {
             scheduleAI();
           }
-        }, 380);
-      }
-
-      function isBoardFull(b) {
-        return b[0].every(v => v !== EMPTY);
+        }, 360);
       }
 
       function findWinningCells(b, r, c, player) {
-        const dirs = [
-          [0, 1],
-          [1, 0],
-          [1, 1],
-          [1, -1]
-        ];
-        for (const [dr, dc] of dirs) {
+        const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+        for (let i = 0; i < dirs.length; i++) {
+          const dr = dirs[i][0];
+          const dc = dirs[i][1];
           const line = [[r, c]];
-          for (let step = 1; step < 4; step++) {
-            const nr = r + dr * step, nc = c + dc * step;
-            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && b[nr][nc] === player) {
-              line.push([nr, nc]);
-            } else break;
+          for (let s = 1; s < 4; s++) {
+            const nr = r + dr * s, nc = c + dc * s;
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && b[nr][nc] === player) line.push([nr, nc]);
+            else break;
           }
-          for (let step = 1; step < 4; step++) {
-            const nr = r - dr * step, nc = c - dc * step;
-            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && b[nr][nc] === player) {
-              line.push([nr, nc]);
-            } else break;
+          for (let s = 1; s < 4; s++) {
+            const nr = r - dr * s, nc = c - dc * s;
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && b[nr][nc] === player) line.push([nr, nc]);
+            else break;
           }
           if (line.length >= 4) return line;
         }
         return null;
       }
 
-      // ---- AI Engine ----
       function scheduleAI() {
-        statusBar.textContent = 'AI is thinking...';
-        aiTimer = setTimeout(() => {
+        isAIThinking = true;
+        updateStatus();
+        aiTimer = setTimeout(function () {
           if (gameOver) return;
-          const col = chooseAIMove();
-          makeMove(col);
+          makeMove(chooseAIMove());
         }, 320);
       }
 
       function getValidCols(b) {
         const cols = [];
-        for (const c of [3, 2, 4, 1, 5, 0, 6]) {
-          if (b[0][c] === EMPTY) cols.push(c);
+        const order = [3, 2, 4, 1, 5, 0, 6];
+        for (let i = 0; i < order.length; i++) {
+          if (b[0][order[i]] === EMPTY) cols.push(order[i]);
         }
         return cols;
       }
@@ -679,69 +758,50 @@
       function chooseAIMove() {
         const diff = diffSelect.value;
         const valid = getValidCols(board);
-        if (diff === 'easy') {
-          return valid[Math.floor(Math.random() * valid.length)];
-        }
+        if (diff === 'easy') return valid[Math.floor(Math.random() * valid.length)];
         const depth = diff === 'medium' ? 3 : 5;
-        const { col } = minimax(board, depth, -Infinity, Infinity, true);
-        return col !== null ? col : valid[0];
+        const res = minimax(board, depth, -Infinity, Infinity, true);
+        return res.col !== null ? res.col : valid[0];
       }
 
       function scoreWindow(win, player) {
         const opp = player === P2 ? P1 : P2;
-        let pCount = 0, oCount = 0, eCount = 0;
-        for (const v of win) {
-          if (v === player) pCount++;
-          else if (v === opp) oCount++;
-          else eCount++;
+        let p = 0, o = 0, e = 0;
+        for (let i = 0; i < win.length; i++) {
+          if (win[i] === player) p++;
+          else if (win[i] === opp) o++;
+          else e++;
         }
-        if (pCount === 4) return 10000;
-        if (pCount === 3 && eCount === 1) return 12;
-        if (pCount === 2 && eCount === 2) return 3;
-        if (oCount === 3 && eCount === 1) return -14;
+        if (p === 4) return 10000;
+        if (p === 3 && e === 1) return 12;
+        if (p === 2 && e === 2) return 3;
+        if (o === 3 && e === 1) return -14;
         return 0;
       }
 
       function evaluateBoard(b, player) {
         let score = 0;
-        // Center column preference
-        const centerCol = Math.floor(COLS / 2);
-        for (let r = 0; r < ROWS; r++) {
-          if (b[r][centerCol] === player) score += 4;
-        }
-        // Horizontal
-        for (let r = 0; r < ROWS; r++) {
-          for (let c = 0; c <= COLS - 4; c++) {
-            score += scoreWindow([b[r][c], b[r][c+1], b[r][c+2], b[r][c+3]], player);
-          }
-        }
-        // Vertical
-        for (let c = 0; c < COLS; c++) {
-          for (let r = 0; r <= ROWS - 4; r++) {
-            score += scoreWindow([b[r][c], b[r+1][c], b[r+2][c], b[r+3][c]], player);
-          }
-        }
-        // Diagonal down-right
-        for (let r = 0; r <= ROWS - 4; r++) {
-          for (let c = 0; c <= COLS - 4; c++) {
-            score += scoreWindow([b[r][c], b[r+1][c+1], b[r+2][c+2], b[r+3][c+3]], player);
-          }
-        }
-        // Diagonal up-right
-        for (let r = 3; r < ROWS; r++) {
-          for (let c = 0; c <= COLS - 4; c++) {
-            score += scoreWindow([b[r][c], b[r-1][c+1], b[r-2][c+2], b[r-3][c+3]], player);
-          }
-        }
+        const mid = 3;
+        for (let r = 0; r < ROWS; r++) if (b[r][mid] === player) score += 4;
+        for (let r = 0; r < ROWS; r++)
+          for (let c = 0; c <= COLS - 4; c++)
+            score += scoreWindow([b[r][c], b[r][c + 1], b[r][c + 2], b[r][c + 3]], player);
+        for (let c = 0; c < COLS; c++)
+          for (let r = 0; r <= ROWS - 4; r++)
+            score += scoreWindow([b[r][c], b[r + 1][c], b[r + 2][c], b[r + 3][c]], player);
+        for (let r = 0; r <= ROWS - 4; r++)
+          for (let c = 0; c <= COLS - 4; c++)
+            score += scoreWindow([b[r][c], b[r + 1][c + 1], b[r + 2][c + 2], b[r + 3][c + 3]], player);
+        for (let r = 3; r < ROWS; r++)
+          for (let c = 0; c <= COLS - 4; c++)
+            score += scoreWindow([b[r][c], b[r - 1][c + 1], b[r - 2][c + 2], b[r - 3][c + 3]], player);
         return score;
       }
 
       function hasWin(b, player) {
-        for (let r = 0; r < ROWS; r++) {
-          for (let c = 0; c < COLS; c++) {
+        for (let r = 0; r < ROWS; r++)
+          for (let c = 0; c < COLS; c++)
             if (b[r][c] === player && findWinningCells(b, r, c, player)) return true;
-          }
-        }
         return false;
       }
 
@@ -753,64 +813,58 @@
 
         let bestCol = valid[0];
         if (maximizing) {
-          let value = -Infinity;
-          for (const col of valid) {
+          let val = -Infinity;
+          for (let i = 0; i < valid.length; i++) {
+            const col = valid[i];
             const row = getAvailableRow(b, col);
             b[row][col] = P2;
             const res = minimax(b, depth - 1, alpha, beta, false).score;
             b[row][col] = EMPTY;
-            if (res > value) {
-              value = res;
-              bestCol = col;
-            }
-            alpha = Math.max(alpha, value);
+            if (res > val) { val = res; bestCol = col; }
+            alpha = Math.max(alpha, val);
             if (alpha >= beta) break;
           }
-          return { col: bestCol, score: value };
+          return { col: bestCol, score: val };
         } else {
-          let value = Infinity;
-          for (const col of valid) {
+          let val = Infinity;
+          for (let i = 0; i < valid.length; i++) {
+            const col = valid[i];
             const row = getAvailableRow(b, col);
             b[row][col] = P1;
             const res = minimax(b, depth - 1, alpha, beta, true).score;
             b[row][col] = EMPTY;
-            if (res < value) {
-              value = res;
-              bestCol = col;
-            }
-            beta = Math.min(beta, value);
+            if (res < val) { val = res; bestCol = col; }
+            beta = Math.min(beta, val);
             if (alpha >= beta) break;
           }
-          return { col: bestCol, score: value };
+          return { col: bestCol, score: val };
         }
       }
 
-      // ---- Events ----
-      modeSelect.addEventListener('change', () => startNewGame(false));
-      diffSelect.addEventListener('change', () => {
-        if (modeSelect.value === 'ai') startNewGame(false);
-      });
-      newGameBtn.addEventListener('click', () => startNewGame(true));
-      resetScoreBtn.addEventListener('click', () => {
+      modeSelect.addEventListener('change', function () { startNewGame(false); });
+      diffSelect.addEventListener('change', function () { if (modeSelect.value === 'ai') startNewGame(false); });
+      newGameBtn.addEventListener('click', function () { startNewGame(true); });
+      resetScoreBtn.addEventListener('click', function () {
         scores = { p1: 0, p2: 0, draw: 0 };
         saveScores();
         updateScoreUI();
       });
-      muteBtn.addEventListener('click', () => {
+      muteBtn.addEventListener('click', function () {
         muted = !muted;
-        muteBtn.textContent = `Sound: ${muted ? 'Off' : 'On'}`;
+        muteBtn.textContent = muted ? t('soundOff') : t('soundOn');
       });
-
-      document.addEventListener('keydown', (e) => {
+      langBtn.addEventListener('click', function () {
+        lang = lang === 'zh' ? 'en' : 'zh';
+        saveLang();
+        applyLanguage();
+      });
+      document.addEventListener('keydown', function (e) {
         const num = parseInt(e.key, 10);
-        if (num >= 1 && num <= 7) {
-          handleColumnClick(num - 1);
-        }
+        if (num >= 1 && num <= 7) handleColumnClick(num - 1);
       });
 
-      // Boot
       initBoardDOM();
-      startingPlayer = P2; // so first toggle starts with Red (P1)
+      applyLanguage();
       startNewGame(true);
     })();
   </script>
