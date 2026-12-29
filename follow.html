@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小朋友跟寫小幫手</title>
+  <style>
+    /* =====================================================================
+       主題色票與基礎變數（純 CSS，無任何外部依賴）
+       ===================================================================== */
+    :root {
+      --bg: #FFFDF4;
+      --surface: #FFFFFF;
+      --surface-soft: #F7F3E3;
+      --text: #2C2A25;
+      --text-muted: #787366;
+      --text-done: #6B7B6B;
+      --border: #E8E1CD;
+      --accent: #3B82F6;
+      --accent-hover: #2563EB;
+      --accent-text: #FFFFFF;
+      --hl-bg: #FFE066;
+      --hl-text: #231F10;
+      --hl-border: #F5B700;
+      --hl-shadow: 0 4px 12px rgba(245, 183, 0, 0.28);
+      --danger: #DC2626;
+      --success: #16A34A;
+      --shadow-sm: 0 2px 8px rgba(44, 42, 37, 0.06);
+      --shadow-md: 0 6px 20px rgba(44, 42, 37, 0.09);
+
+      /* 可動態調整之字體與大小 */
+      --font-family: "BiauKai", "DFKai-SB", "Kaiti TC", "KaiTi", "STKaiti", serif;
+      --text-size: 28px;
+      --focus-size: 38px;
+      --radius: 18px;
+    }
+
+    /* 主題：純淨白 */
+    [data-theme="white"] {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-soft: #F1F5F9;
+      --text: #1E293B;
+      --text-muted: #64748B;
+      --text-done: #7B8E82;
+      --border: #E2E8F0;
+      --hl-bg: #FEF08A;
+      --hl-border: #EAB308;
+    }
+
+    /* 主題：柔和薄荷綠 */
+    [data-theme="mint"] {
+      --bg: #F0F7F4;
+      --surface: #FAFCFB;
+      --surface-soft: #E2EFE9;
+      --text: #21342E;
+      --text-muted: #5A746B;
+      --text-done: #789388;
+      --border: #CBE0D6;
+      --accent: #0F766E;
+      --accent-hover: #0D9488;
+      --hl-bg: #FFE680;
+      --hl-border: #E6B800;
+    }
+
+    /* 主題：夜間暖暗 */
+    [data-theme="dark"] {
+      --bg: #1E1C19;
+      --surface: #282521;
+      --surface-soft: #332F29;
+      --text: #F1ECE1;
+      --text-muted: #A69F91;
+      --text-done: #6E7D70;
+      --border: #3E3932;
+      --accent: #60A5FA;
+      --accent-hover: #3B82F6;
+      --accent-text: #111827;
+      --hl-bg: #EAB308;
+      --hl-text: #1B1810;
+      --hl-border: #FDE047;
+      --hl-shadow: 0 4px 16px rgba(234, 179, 8, 0.35);
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    /* =====================================================================
+       全域重置與排版
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    /* =====================================================================
+       頂部固定導覽與進度區
+       ===================================================================== */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: var(--hl-bg);
+      color: var(--hl-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      border: 1px solid var(--hl-border);
+    }
+
+    .quick-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.1s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .chip-btn:active {
+      transform: scale(0.95);
+    }
+
+    .chip-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      font-size: 18px;
+    }
+
+    /* 主題圓點快捷列 */
+    .theme-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 36px;
+    }
+
+    .theme-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+      transition: transform 0.15s ease;
+    }
+
+    .theme-dot.active {
+      border-color: var(--accent);
+      transform: scale(1.12);
+    }
+
+    /* 進度列 */
+    .progress-area {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 12px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #F5B700, #34D399);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .progress-stats {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      display: flex;
+      gap: 10px;
+    }
+
+    /* =====================================================================
+       主要內容容器
+       ===================================================================== */
+    .main-container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px 14px 118px;
+    }
+
+    /* 超大「目前跟寫焦點卡」 */
+    .focus-card-wrapper {
+      position: sticky;
+      top: 104px;
+      z-index: 30;
+      margin-bottom: 18px;
+    }
+
+    .focus-card {
+      background: var(--surface);
+      border: 2px solid var(--hl-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .focus-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .focus-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+    }
+
+    .focus-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--hl-border);
+      display: inline-block;
+    }
+
+    .focus-card-body {
+      padding: 18px 20px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .focus-card.collapsed .focus-card-body {
+      display: none;
+    }
+
+    .focus-card.collapsed .focus-card-header {
+      border-bottom: none;
+    }
+
+    .focus-main-text {
+      font-family: var(--font-family);
+      font-size: var(--focus-size);
+      line-height: 1.5;
+      font-weight: 600;
+      color: var(--hl-text);
+      display: inline-block;
+      background: var(--hl-bg);
+      padding: 6px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--hl-border);
+      box-shadow: var(--hl-shadow);
+      word-break: break-word;
+      max-width: 100%;
+    }
+
+    .focus-main-text.char-mode {
+      min-width: 1.9em;
+      min-height: 1.7em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(var(--focus-size) * 1.45);
+      padding: 6px 20px;
+    }
+
+    .focus-preview {
+      margin-top: 10px;
+      font-family: var(--font-family);
+      font-size: calc(var(--text-size) * 0.72);
+      color: var(--text-muted);
+      opacity: 0.72;
+      min-height: 1.4em;
+    }
+
+    .focus-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      opacity: 0.8;
+    }
+
+    /* =====================================================================
+       全文對照區
+       ===================================================================== */
+    .article-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .article-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .mode-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .paragraph-block {
+      position: relative;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      transition: opacity 0.28s ease, background-color 0.28s ease, border-color 0.28s ease;
+    }
+
+    .paragraph-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .paragraph-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-indent: 0;
+    }
+
+    .paragraph-text {
+      font-family: var(--font-family);
+      font-size: var(--text-size);
+      line-height: 1.95;
+      letter-spacing: 0.04em;
+      text-indent: 2em; /* 標準中文作文首行縮排兩字 */
+      text-align: justify;
+      word-break: normal;
+      overflow-wrap: anywhere;
+    }
+
+    /* 閱讀尺 / 行焦點遮罩 */
+    .article-card.ruler-on .paragraph-block:not(.active-paragraph) {
+      opacity: 0.3;
+    }
+
+    .article-card.ruler-on .paragraph-block.active-paragraph {
+      background: var(--surface-soft);
+      border-color: var(--border);
+    }
+
+    /* 句子 / 單字 互動片段 */
+    .unit {
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 2px 1px;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+
+    .unit:hover {
+      background: rgba(245, 183, 0, 0.22);
+    }
+
+    /* 已完成狀態 */
+    .unit.done {
+      color: var(--text-done);
+      opacity: 0.65;
+    }
+
+    /* 目前正在抄寫 */
+    .unit.current {
+      background: var(--hl-bg);
+      color: var(--hl-text);
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 10px;
+      box-shadow: 0 0 0 2px var(--hl-border), var(--hl-shadow);
+      opacity: 1;
+    }
+
+    /* 單字模式時稍微拉開一點間距方便點選 */
+    .char-mode-text .unit {
+      padding: 2px 0;
+      display: inline;
+    }
+
+    .char-mode-text .unit.current {
+      padding: 2px 4px;
+    }
+
+    /* =====================================================================
+       底部固定大按鈕工具列（iPad / 平板觸控優化）
+       ===================================================================== */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .bottom-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.1fr 2fr 0.9fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .nav-btn {
+      min-height: 58px;
+      border-radius: 16px;
+      font-size: 18px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 14px;
+      transition: transform 0.1s ease, background 0.2s ease, opacity 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .nav-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .nav-btn.secondary {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      color: var(--text);
+    }
+
+    .nav-btn.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 2px solid transparent;
+      font-size: 20px;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    }
+
+    .nav-btn.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .nav-btn.speak {
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      color: var(--text);
+      font-size: 16px;
+    }
+
+    .nav-btn.speak.speaking {
+      background: var(--hl-bg);
+      border-color: var(--hl-border);
+      color: var(--hl-text);
+    }
+
+    /* =====================================================================
+       家長設定面板（側邊抽屜 / 置中彈窗）
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .setting-group {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .setting-group-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 10px 0;
+      color: var(--text);
+    }
+
+    .proofread-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toggle-pill {
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toggle-pill.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .setting-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .setting-select {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .article-textarea {
+      width: 100%;
+      min-height: 200px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-family);
+      font-size: 16px;
+      line-height: 1.7;
+      resize: vertical;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .action-btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .action-btn.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .action-btn.danger {
+      background: #FEF2F2;
+      color: var(--danger);
+      border-color: #FECACA;
+    }
+
+    /* =====================================================================
+       完成慶祝彈窗 & 紙花 Canvas
+       ===================================================================== */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 150;
+    }
+
+    .complete-card {
+      text-align: center;
+      padding: 28px 22px;
+    }
+
+    .complete-emoji {
+      font-size: 64px;
+      margin-bottom: 10px;
+      animation: bounce 1s infinite alternate;
+    }
+
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to { transform: translateY(-10px); }
+    }
+
+    /* 提示訊息 Toast */
+    .toast {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(30, 30, 30, 0.9);
+      color: #FFFFFF;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* RWD 手機 / 小平板適配 */
+    @media (max-width: 640px) {
+      .article-card {
+        padding: 18px 14px;
+      }
+      .paragraph-block {
+        padding: 10px 8px;
+      }
+      .focus-card-wrapper {
+        top: 108px;
+      }
+      .nav-btn {
+        font-size: 15px;
+        min-height: 54px;
+        padding: 0 8px;
+      }
+      .nav-btn.primary {
+        font-size: 17px;
+      }
+      .progress-stats {
+        font-size: 12px;
+        gap: 6px;
+      }
+      .bottom-inner {
+        grid-template-columns: 1fr 1.6fr 0.85fr;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body data-theme="cream">
+
+  <!-- 頂部進度與快捷工具列 -->
+  <header class="top-header" id="top-header">
+    <div class="header-inner">
+      <div class="header-row">
+        <div class="brand">
+          <span class="brand-icon">✏️</span>
+          <span>跟寫小幫手</span>
+        </div>
+
+        <div class="quick-controls">
+          <!-- 背景主題切換 -->
+          <div class="theme-dots" title="切換背景顏色">
+            <button class="theme-dot active" data-theme-set="cream" style="background:#FFFDF4" aria-label="護眼米紙"></button>
+            <button class="theme-dot" data-theme-set="white" style="background:#F8FAFC" aria-label="純淨白"></button>
+            <button class="theme-dot" data-theme-set="mint" style="background:#E6F4EE" aria-label="柔和薄荷綠"></button>
+            <button class="theme-dot" data-theme-set="dark" style="background:#282521" aria-label="夜間暖暗"></button>
+          </div>
+
+          <!-- 字體切換 -->
+          <button class="chip-btn" id="btn-font-toggle" title="切換楷體或黑體">楷體</button>
+
+          <!-- 字體大小 -->
+          <button class="chip-btn icon-btn" id="btn-size-down" title="縮小字體">A-</button>
+          <button class="chip-btn icon-btn" id="btn-size-up" title="放大字體">A+</button>
+
+          <!-- 家長設定齒輪 -->
+          <button class="chip-btn icon-btn" id="btn-open-settings" title="家長設定 / 修改文章">⚙️</button>
+        </div>
+      </div>
+
+      <div class="progress-area">
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="progress-stats">
+          <span id="stat-percent">0%</span>
+          <span id="stat-chars">0 / 0 字</span>
+          <span id="stat-para">第 1 / 3 段</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- 超大「目前跟寫焦點卡」 -->
+    <div class="focus-card-wrapper" id="focus-card-wrapper">
+      <div class="focus-card" id="focus-card">
+        <div class="focus-card-header">
+          <div class="focus-badge">
+            <span class="focus-dot"></span>
+            <span id="focus-label">現在要抄這一句</span>
+          </div>
+          <button class="chip-btn" id="btn-collapse-focus" style="height:28px;font-size:12px;padding:0 10px;">
+            收合 ▲
+          </button>
+        </div>
+        <div class="focus-card-body" id="focus-card-body" title="點這裡也可以前進到下一個！">
+          <div class="focus-main-text" id="focus-main-text">載入中...</div>
+          <div class="focus-preview" id="focus-preview"></div>
+          <div class="focus-hint">點一下卡片或按下方「下一句 / 下一字」前進</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 全文對照區 -->
+    <section class="article-card" id="article-card">
+      <div class="article-toolbar">
+        <div class="mode-switch">
+          <button class="mode-btn active" id="mode-sentence" data-mode="sentence">按句前進</button>
+          <button class="mode-btn" id="mode-char" data-mode="char">按字前進</button>
+        </div>
+        <button class="chip-btn" id="btn-ruler-toggle">
+          📏 閱讀尺：關
+        </button>
+      </div>
+
+      <div id="article-content"></div>
+    </section>
+  </main>
+
+  <!-- 底部固定大按鈕工具列 -->
+  <footer class="bottom-bar">
+    <div class="bottom-inner">
+      <button class="nav-btn secondary" id="btn-prev">
+        <span>⬅</span>
+        <span id="label-prev">上一句</span>
+      </button>
+      <button class="nav-btn primary" id="btn-next">
+        <span id="label-next">下一句</span>
+        <span>➜</span>
+      </button>
+      <button class="nav-btn speak" id="btn-speak">
+        <span>🔊</span>
+        <span>讀出來</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- 家長設定 / 修改文章 Modal -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">⚙️ 家長設定與文章管理</h2>
+        <button class="chip-btn icon-btn" id="btn-close-settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- 原圖校對一鍵替換 -->
+        <div class="setting-group">
+          <div class="setting-group-title">原圖校對小幫手（一鍵切換字詞）</div>
+          <div class="proofread-row">
+            <button class="toggle-pill" id="btn-swap-wish">
+              <span>實驗</span> ⇄ <span>實現</span>
+            </button>
+            <button class="toggle-pill" id="btn-swap-pronoun">
+              <span>他</span> ⇄ <span>牠</span>
+            </button>
+          </div>
+          <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">
+            點按即可直接切換「實驗/實現一個願望」與「我把他/牠扶起來」。
+          </p>
+        </div>
+
+        <!-- 音效與語音設定 -->
+        <div class="setting-group">
+          <div class="setting-group-title">聲音與朗讀設定</div>
+          <div class="setting-row">
+            <span style="font-size:14px;font-weight:600;">前進時播放輕柔滴答音效</span>
+            <button class="chip-btn" id="btn-sound-toggle">已開啟</button>
+          </div>
+          <div class="setting-row">
+            <span style="font-size:14px;font-weight:600;">朗讀語音偏好</span>
+            <select class="setting-select" id="select-voice-lang">
+              <option value="auto">自動偵測（優先粵語/國語）</option>
+              <option value="zh-HK">廣東話 (zh-HK)</option>
+              <option value="zh-TW">國語 (zh-TW)</option>
+              <option value="zh-CN">普通話 (zh-CN)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 自由編輯 / 貼上新文章 -->
+        <div class="setting-group">
+          <div class="setting-group-title">自由編輯 / 貼上新文章（每行視為一段）</div>
+          <textarea class="article-textarea" id="editor-textarea"></textarea>
+          <div class="btn-row">
+            <button class="action-btn primary" id="btn-save-article">儲存並套用</button>
+            <button class="action-btn" id="btn-restore-default">還原這篇作文</button>
+          </div>
+        </div>
+
+        <!-- 進度重置 -->
+        <div class="setting-group">
+          <div class="setting-group-title">進度管理</div>
+          <button class="action-btn danger" id="btn-reset-progress">🔄 從頭開始抄寫</button>
+          <div id="reset-confirm-box" style="display:none;margin-top:10px;padding:10px;background:var(--surface);border-radius:10px;border:1px solid #FECACA;">
+            <span style="font-size:13px;font-weight:600;color:var(--danger);">確定要清空目前的抄寫進度，回到第一句嗎？</span>
+            <div class="btn-row">
+              <button class="action-btn danger" id="btn-reset-yes">確定從頭開始</button>
+              <button class="action-btn" id="btn-reset-no">取消</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全部完成慶祝彈窗 -->
+  <div class="modal-backdrop" id="complete-modal">
+    <div class="modal" style="max-width:420px;">
+      <div class="complete-card">
+        <div class="complete-emoji">🎉</div>
+        <h2 style="margin:0 0 8px;font-size:24px;">太棒了！全部抄寫完成！</h2>
+        <p style="margin:0 0 20px;color:var(--text-muted);font-size:15px;">
+          你非常專心，已經把整篇作文全部抄完囉！
+        </p>
+        <div class="btn-row" style="justify-content:center;">
+          <button class="action-btn" id="btn-complete-view">查看全文</button>
+          <button class="action-btn primary" id="btn-complete-restart">從頭再來</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti-canvas"></canvas>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =================================================================
+         預設文章（與題目要求一字不漏完全一致，共 3 段）
+         ================================================================= */
+      const DEFAULT_PARAGRAPHS = [
+        '星期六下午，天氣晴朗，陽光明媚，我和朋友興高采烈地來到公園玩耍。我們來到公園後，一起玩捉迷藏遊戲。遊戲開始了，我找到一棵樹，並躲在樹底下，突然，我發現了在落葉下有一個長方形金燦燦發光的盒子。',
+        '我很好奇裡面會有甚麼東西，於是，我拿起盒子並打開它。裡面居然有一塊紅色的寶石，我把紅寶石拿起來，突然，我整個人被紅寶石吸了進去，我居然來到了魔法世界，我感到興奮又期待。有一隻藍色的精靈來到我身邊對我說：「你已進入了一個魔法世界，你可以實驗一個願望。」我說：「我的願望是我會有超能力，我希望自己會變透明，很多人都不能夠碰到我。」精靈施咒語，我立刻變成了透明人。我到處穿牆，我看到了有精靈的書掉了一地，我幫忙撿起來。我又看到了有精靈跌倒了，我把他扶起來。不知不覺，我幫助了很多小精靈。',
+        '這時，魔法時間到了，我回到了現實世界當中。這次經歷，我感到很開心，因為我幫助了很多小精靈，希望下次我能夠再去魔法世界裡面遊玩。'
+      ];
+
+      const STORAGE_KEY = 'kid_copy_helper_v1';
+
+      /* =================================================================
+         應用程式狀態
+         ================================================================= */
+      const state = {
+        paragraphs: [...DEFAULT_PARAGRAPHS],
+        mode: 'sentence', // 'sentence' | 'char'
+        index: 0,         // 目前所在單元索引
+        theme: 'cream',   // 'cream' | 'white' | 'mint' | 'dark'
+        font: 'kai',      // 'kai' | 'sans'
+        textSize: 28,     // px
+        rulerOn: false,   // 閱讀尺開關
+        focusCollapsed: false,
+        soundOn: true,
+        voiceLang: 'auto' // 'auto' | 'zh-HK' | 'zh-TW' | 'zh-CN'
+      };
+
+      // 切分後的單元資料
+      let units = []; // [{ id, paraIndex, text, charStart, charEnd }]
+      let totalChars = 0;
+
+      // DOM 快取
+      const el = {
+        header: document.getElementById('top-header'),
+        focusWrapper: document.getElementById('focus-card-wrapper'),
+        focusCard: document.getElementById('focus-card'),
+        focusLabel: document.getElementById('focus-label'),
+        focusMain: document.getElementById('focus-main-text'),
+        focusPreview: document.getElementById('focus-preview'),
+        focusBody: document.getElementById('focus-card-body'),
+        btnCollapse: document.getElementById('btn-collapse-focus'),
+        articleCard: document.getElementById('article-card'),
+        articleContent: document.getElementById('article-content'),
+        progressFill: document.getElementById('progress-fill'),
+        statPercent: document.getElementById('stat-percent'),
+        statChars: document.getElementById('stat-chars'),
+        statPara: document.getElementById('stat-para'),
+        btnPrev: document.getElementById('btn-prev'),
+        btnNext: document.getElementById('btn-next'),
+        btnSpeak: document.getElementById('btn-speak'),
+        labelPrev: document.getElementById('label-prev'),
+        labelNext: document.getElementById('label-next'),
+        modeSentence: document.getElementById('mode-sentence'),
+        modeChar: document.getElementById('mode-char'),
+        btnRuler: document.getElementById('btn-ruler-toggle'),
+        btnFont: document.getElementById('btn-font-toggle'),
+        btnSizeDown: document.getElementById('btn-size-down'),
+        btnSizeUp: document.getElementById('btn-size-up'),
+        btnOpenSettings: document.getElementById('btn-open-settings'),
+        btnCloseSettings: document.getElementById('btn-close-settings'),
+        settingsModal: document.getElementById('settings-modal'),
+        btnSwapWish: document.getElementById('btn-swap-wish'),
+        btnSwapPronoun: document.getElementById('btn-swap-pronoun'),
+        btnSound: document.getElementById('btn-sound-toggle'),
+        selectVoiceLang: document.getElementById('select-voice-lang'),
+        editorTextarea: document.getElementById('editor-textarea'),
+        btnSaveArticle: document.getElementById('btn-save-article'),
+        btnRestoreDefault: document.getElementById('btn-restore-default'),
+        btnResetProgress: document.getElementById('btn-reset-progress'),
+        resetConfirmBox: document.getElementById('reset-confirm-box'),
+        btnResetYes: document.getElementById('btn-reset-yes'),
+        btnResetNo: document.getElementById('btn-reset-no'),
+        completeModal: document.getElementById('complete-modal'),
+        btnCompleteView: document.getElementById('btn-complete-view'),
+        btnCompleteRestart: document.getElementById('btn-complete-restart'),
+        toast: document.getElementById('toast'),
+        confettiCanvas: document.getElementById('confetti-canvas')
+      };
+
+      /* =================================================================
+         工具函式：Toast 提示、音效、localStorage
+         ================================================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2200);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // 忽略無痕模式或空間不足錯誤
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (Array.isArray(saved.paragraphs) && saved.paragraphs.length > 0) {
+            state.paragraphs = saved.paragraphs;
+          }
+          if (saved.mode === 'sentence' || saved.mode === 'char') state.mode = saved.mode;
+          if (typeof saved.index === 'number' && saved.index >= 0) state.index = saved.index;
+          if (['cream', 'white', 'mint', 'dark'].includes(saved.theme)) state.theme = saved.theme;
+          if (saved.font === 'kai' || saved.font === 'sans') state.font = saved.font;
+          if (typeof saved.textSize === 'number') state.textSize = Math.min(48, Math.max(18, saved.textSize));
+          if (typeof saved.rulerOn === 'boolean') state.rulerOn = saved.rulerOn;
+          if (typeof saved.focusCollapsed === 'boolean') state.focusCollapsed = saved.focusCollapsed;
+          if (typeof saved.soundOn === 'boolean') state.soundOn = saved.soundOn;
+          if (saved.voiceLang) state.voiceLang = saved.voiceLang;
+        } catch (e) {
+          // 忽略讀取錯誤
+        }
+      }
+
+      // 原生 Web Audio API 合成輕柔清脆滴答聲
+      let audioCtx = null;
+      function playTick(isNext = true) {
+        if (!state.soundOn) return;
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(isNext ? 660 : 500, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(isNext ? 880 : 420, audioCtx.currentTime + 0.06);
+          gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.09);
+        } catch (e) {
+          // 裝置不支援則靜默略過
+        }
+      }
+
+      /* =================================================================
+         文字切分演算法：支援按句（自然斷句含引號保護）與按字
+         ================================================================= */
+      function splitIntoSentences(para) {
+        // 以標點符號切分，並確保右引號/右括號緊跟在句尾不掉到下一句
+        const regex = /[^，。！？；：、]+[，。！？；：、」』）】]*|[」』）】]+/g;
+        const rawParts = para.match(regex) || [];
+        const result = [];
+        for (let i = 0; i < rawParts.length; i++) {
+          const part = rawParts[i];
+          // 若片段只有單純左引號（例如「），併入下一句
+          if (/^[「『（【]+$/.test(part) && i + 1 < rawParts.length) {
+            rawParts[i + 1] = part + rawParts[i + 1];
+            continue;
+          }
+          // 若片段只有右引號或句尾標點，併入上一句
+          if (/^[，。！？；：、」』）】]+$/.test(part) && result.length > 0) {
+            result[result.length - 1] += part;
+            continue;
+          }
+          result.push(part);
+        }
+        return result.filter(s => s.length > 0);
+      }
+
+      function buildUnits() {
+        units = [];
+        totalChars = 0;
+        let id = 0;
+
+        state.paragraphs.forEach((para, pIdx) => {
+          const cleanPara = para.trim();
+          if (!cleanPara) return;
+
+          if (state.mode === 'sentence') {
+            const parts = splitIntoSentences(cleanPara);
+            parts.forEach((txt) => {
+              const len = txt.length;
+              units.push({
+                id: id++,
+                paraIndex: pIdx,
+                text: txt,
+                charStart: totalChars,
+                charEnd: totalChars + len
+              });
+              totalChars += len;
+            });
+          } else {
+            // 按字前進
+            for (const ch of Array.from(cleanPara)) {
+              units.push({
+                id: id++,
+                paraIndex: pIdx,
+                text: ch,
+                charStart: totalChars,
+                charEnd: totalChars + 1
+              });
+              totalChars += 1;
+            }
+          }
+        });
+
+        if (state.index >= units.length) {
+          state.index = Math.max(0, units.length - 1);
+        }
+      }
+
+      /* =================================================================
+         語音朗讀 (speechSynthesis)
+         ================================================================= */
+      function stopSpeech() {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        el.btnSpeak.classList.remove('speaking');
+      }
+
+      function speakCurrent() {
+        if (!('speechSynthesis' in window)) {
+          showToast('這台裝置的瀏覽器不支援語音朗讀功能');
+          return;
+        }
+        const currentUnit = units[state.index];
+        if (!currentUnit) return;
+
+        // 若正在朗讀則停止
+        if (window.speechSynthesis.speaking) {
+          stopSpeech();
+          return;
+        }
+
+        // 在單字模式下，改為朗讀包含該字的整個短句或該字
+        let textToSpeak = currentUnit.text;
+        const utter = new SpeechSynthesisUtterance(textToSpeak);
+        const voices = window.speechSynthesis.getVoices();
+
+        let targetLang = state.voiceLang;
+        if (targetLang === 'auto') {
+          const hk = voices.find(v => v.lang.toLowerCase().includes('zh-hk'));
+          const tw = voices.find(v => v.lang.toLowerCase().includes('zh-tw'));
+          targetLang = hk ? 'zh-HK' : (tw ? 'zh-TW' : 'zh-CN');
+        }
+        utter.lang = targetLang;
+        const matched = voices.find(v => v.lang.toLowerCase().includes(targetLang.toLowerCase()));
+        if (matched) utter.voice = matched;
+        utter.rate = state.mode === 'char' ? 0.78 : 0.88;
+
+        utter.onstart = () => el.btnSpeak.classList.add('speaking');
+        utter.onend = () => el.btnSpeak.classList.remove('speaking');
+        utter.onerror = () => {
+          el.btnSpeak.classList.remove('speaking');
+          showToast('語音朗讀未能啟動，請檢查系統聲音設定');
+        };
+
+        window.speechSynthesis.speak(utter);
+      }
+
+      /* =================================================================
+         介面渲染與同步
+         ================================================================= */
+      function applyVisualPreferences() {
+        document.body.setAttribute('data-theme', state.theme);
+        document.querySelectorAll('.theme-dot').forEach(dot => {
+          dot.classList.toggle('active', dot.dataset.themeSet === state.theme);
+        });
+
+        const fontFamily = state.font === 'kai'
+          ? '"BiauKai", "DFKai-SB", "Kaiti TC", "KaiTi", "STKaiti", serif'
+          : '"PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+        document.documentElement.style.setProperty('--font-family', fontFamily);
+        el.btnFont.textContent = state.font === 'kai' ? '楷體' : '黑體';
+
+        document.documentElement.style.setProperty('--text-size', `${state.textSize}px`);
+        document.documentElement.style.setProperty('--focus-size', `${Math.min(56, state.textSize + 10)}px`);
+
+        el.articleCard.classList.toggle('ruler-on', state.rulerOn);
+        el.btnRuler.textContent = `📏 閱讀尺：${state.rulerOn ? '開' : '關'}`;
+        el.btnRuler.classList.toggle('active', state.rulerOn);
+
+        el.focusCard.classList.toggle('collapsed', state.focusCollapsed);
+        el.btnCollapse.textContent = state.focusCollapsed ? '展開 ▼' : '收合 ▲';
+
+        el.modeSentence.classList.toggle('active', state.mode === 'sentence');
+        el.modeChar.classList.toggle('active', state.mode === 'char');
+
+        const unitWord = state.mode === 'sentence' ? '句' : '字';
+        el.labelPrev.textContent = `上一${unitWord}`;
+        el.labelNext.textContent = `下一${unitWord}`;
+        el.focusLabel.textContent = state.mode === 'sentence' ? '現在要抄這一句' : '現在要抄這一個字';
+
+        el.btnSound.textContent = state.soundOn ? '已開啟' : '已關閉';
+        el.btnSound.classList.toggle('active', state.soundOn);
+        el.selectVoiceLang.value = state.voiceLang;
+
+        // 動態更新焦點卡 sticky top，避免遮擋
+        requestAnimationFrame(() => {
+          const headerH = el.header.getBoundingClientRect().height;
+          el.focusWrapper.style.top = `${Math.round(headerH + 8)}px`;
+        });
+      }
+
+      function renderArticle() {
+        const frag = document.createDocumentFragment();
+        const paraMap = new Map();
+
+        units.forEach(u => {
+          if (!paraMap.has(u.paraIndex)) paraMap.set(u.paraIndex, []);
+          paraMap.get(u.paraIndex).push(u);
+        });
+
+        paraMap.forEach((pUnits, pIdx) => {
+          const block = document.createElement('div');
+          block.className = 'paragraph-block';
+          block.dataset.paraIndex = pIdx;
+
+          const label = document.createElement('div');
+          label.className = 'paragraph-label';
+          label.textContent = `第 ${pIdx + 1} 段`;
+          block.appendChild(label);
+
+          const p = document.createElement('div');
+          p.className = 'paragraph-text';
+          if (state.mode === 'char') p.classList.add('char-mode-text');
+
+          pUnits.forEach(u => {
+            const span = document.createElement('span');
+            span.className = 'unit';
+            span.dataset.index = u.id;
+            span.textContent = u.text;
+            span.addEventListener('click', () => jumpTo(u.id));
+            p.appendChild(span);
+          });
+
+          block.appendChild(p);
+          frag.appendChild(block);
+        });
+
+        el.articleContent.innerHTML = '';
+        el.articleContent.appendChild(frag);
+      }
+
+      function updateHighlightAndUI(shouldScroll = true) {
+        if (units.length === 0) return;
+        const curr = units[state.index];
+
+        // 1. 更新進度列
+        const doneChars = curr.charEnd;
+        const pct = Math.min(100, Math.round((doneChars / totalChars) * 100));
+        el.progressFill.style.width = `${pct}%`;
+        el.statPercent.textContent = `${pct}%`;
+        el.statChars.textContent = `${doneChars} / ${totalChars} 字`;
+        el.statPara.textContent = `第 ${curr.paraIndex + 1} / ${state.paragraphs.length} 段`;
+
+        // 2. 更新焦點卡內容與下一句預覽
+        el.focusMain.textContent = curr.text;
+        el.focusMain.classList.toggle('char-mode', state.mode === 'char');
+
+        const next = units[state.index + 1];
+        if (next) {
+          if (state.mode === 'char') {
+            const previewStr = units.slice(state.index + 1, state.index + 10).map(x => x.text).join('');
+            el.focusPreview.textContent = `接下來：${previewStr}`;
+          } else {
+            el.focusPreview.textContent = `下一句：${next.text}`;
+          }
+        } else {
+          el.focusPreview.textContent = '這是最後一個囉！按下一步就完成了 🎉';
+        }
+
+        // 3. 更新全文段落與單元高亮
+        const blocks = el.articleContent.querySelectorAll('.paragraph-block');
+        blocks.forEach(b => {
+          b.classList.toggle('active-paragraph', Number(b.dataset.paraIndex) === curr.paraIndex);
+        });
+
+        const spans = el.articleContent.querySelectorAll('.unit');
+        let currentSpan = null;
+        spans.forEach(s => {
+          const idx = Number(s.dataset.index);
+          s.classList.remove('done', 'current');
+          if (idx < state.index) {
+            s.classList.add('done');
+          } else if (idx === state.index) {
+            s.classList.add('current');
+            currentSpan = s;
+          }
+        });
+
+        // 4. 更新按鈕狀態
+        el.btnPrev.disabled = state.index === 0;
+        const isLast = state.index === units.length - 1;
+        el.labelNext.textContent = isLast
+          ? '完成！'
+          : (state.mode === 'sentence' ? '下一句' : '下一字');
+
+        // 5. 自動平滑捲動讓目前這一句停在畫面舒適位置
+        if (shouldScroll && currentSpan) {
+          const rect = currentSpan.getBoundingClientRect();
+          const headerH = el.header.getBoundingClientRect().height;
+          const focusH = el.focusCard.getBoundingClientRect().height;
+          const safeTop = headerH + focusH + 36;
+          const safeBottom = window.innerHeight - 100;
+
+          if (rect.top < safeTop || rect.bottom > safeBottom) {
+            const targetY = window.scrollY + rect.top - safeTop - 24;
+            window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+          }
+        }
+
+        updateProofreadButtons();
+        saveState();
+      }
+
+      /* =================================================================
+         操作邏輯
+         ================================================================= */
+      function goNext() {
+        stopSpeech();
+        if (state.index < units.length - 1) {
+          state.index += 1;
+          playTick(true);
+          updateHighlightAndUI(true);
+        } else {
+          // 全部完成！
+          playTick(true);
+          openCompleteModal();
+        }
+      }
+
+      function goPrev() {
+        stopSpeech();
+        if (state.index > 0) {
+          state.index -= 1;
+          playTick(false);
+          updateHighlightAndUI(true);
+        }
+      }
+
+      function jumpTo(newIndex) {
+        if (newIndex < 0 || newIndex >= units.length) return;
+        stopSpeech();
+        state.index = newIndex;
+        playTick(true);
+        updateHighlightAndUI(true);
+      }
+
+      function switchMode(newMode) {
+        if (state.mode === newMode) return;
+        stopSpeech();
+        // 記住目前字元位置，切換模式時盡量停在同一句或同一個字
+        const currentCharPos = units[state.index] ? units[state.index].charStart : 0;
+        state.mode = newMode;
+        buildUnits();
+
+        let newIdx = units.findIndex(u => currentCharPos >= u.charStart && currentCharPos < u.charEnd);
+        state.index = newIdx >= 0 ? newIdx : 0;
+
+        applyVisualPreferences();
+        renderArticle();
+        updateHighlightAndUI(true);
+        showToast(newMode === 'sentence' ? '已切換為「按句前進」' : '已切換為「按字前進」');
+      }
+
+      /* =================================================================
+         原圖校對一鍵替換
+         ================================================================= */
+      function updateProofreadButtons() {
+        const fullText = state.paragraphs.join('\n');
+        const hasRealize = fullText.includes('實現一個願望');
+        const hasAnimalPronoun = fullText.includes('我把牠扶起來');
+
+        el.btnSwapWish.classList.toggle('active', hasRealize);
+        el.btnSwapWish.innerHTML = hasRealize
+          ? '<span>實驗</span> ⇄ <span style="color:var(--accent)">實現</span>'
+          : '<span style="color:var(--accent)">實驗</span> ⇄ <span>實現</span>';
+
+        el.btnSwapPronoun.classList.toggle('active', hasAnimalPronoun);
+        el.btnSwapPronoun.innerHTML = hasAnimalPronoun
+          ? '<span>他</span> ⇄ <span style="color:var(--accent)">牠</span>'
+          : '<span style="color:var(--accent)">他</span> ⇄ <span>牠</span>';
+      }
+
+      function swapText(a, b) {
+        const full = state.paragraphs.join('\n');
+        let replaced = false;
+        let nextFull = full;
+        if (full.includes(a)) {
+          nextFull = full.replace(a, b);
+          replaced = true;
+          showToast(`已將「${a}」換成「${b}」`);
+        } else if (full.includes(b)) {
+          nextFull = full.replace(b, a);
+          replaced = true;
+          showToast(`已將「${b}」換成「${a}」`);
+        } else {
+          showToast(`目前文章中找不到「${a}」或「${b}」`);
+        }
+        if (replaced) {
+          state.paragraphs = nextFull.split('\n').filter(line => line.trim().length > 0);
+          el.editorTextarea.value = state.paragraphs.join('\n\n');
+          buildUnits();
+          renderArticle();
+          updateHighlightAndUI(false);
+        }
+      }
+
+      /* =================================================================
+         完成慶祝與純 Canvas 彩色紙花動畫
+         ================================================================= */
+      let confettiAnim = null;
+      function launchConfetti() {
+        const canvas = el.confettiCanvas;
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = ['#FFE066', '#34D399', '#60A5FA', '#F472B6', '#FB923C', '#A78BFA'];
+        const pieces = Array.from({ length: 120 }, () => ({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * canvas.height * 0.5,
+          w: 8 + Math.random() * 8,
+          h: 6 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vy: 2.5 + Math.random() * 4,
+          vx: (Math.random() - 0.5) * 3,
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 10
+        }));
+
+        let frames = 0;
+        function draw() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          pieces.forEach(p => {
+            p.y += p.vy;
+            p.x += p.vx;
+            p.rot += p.vrot;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          frames++;
+          if (frames < 220) {
+            confettiAnim = requestAnimationFrame(draw);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+        cancelAnimationFrame(confettiAnim);
+        draw();
+      }
+
+      function openCompleteModal() {
+        el.completeModal.classList.add('open');
+        launchConfetti();
+      }
+
+      /* =================================================================
+         事件綁定
+         ================================================================= */
+      function bindEvents() {
+        // 底部按鈕與焦點卡點擊
+        el.btnNext.addEventListener('click', goNext);
+        el.btnPrev.addEventListener('click', goPrev);
+        el.focusBody.addEventListener('click', goNext);
+        el.btnSpeak.addEventListener('click', speakCurrent);
+
+        // 鍵盤快捷鍵（空白鍵、Enter、左右方向鍵）
+        window.addEventListener('keydown', (e) => {
+          if (el.settingsModal.classList.contains('open') || el.completeModal.classList.contains('open')) return;
+          if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+          if (e.code === 'ArrowRight' || e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            goNext();
+          } else if (e.code === 'ArrowLeft') {
+            e.preventDefault();
+            goPrev();
+          }
+        });
+
+        // 主題切換
+        document.querySelectorAll('.theme-dot').forEach(dot => {
+          dot.addEventListener('click', () => {
+            state.theme = dot.dataset.themeSet;
+            applyVisualPreferences();
+            saveState();
+          });
+        });
+
+        // 字體與大小
+        el.btnFont.addEventListener('click', () => {
+          state.font = state.font === 'kai' ? 'sans' : 'kai';
+          applyVisualPreferences();
+          saveState();
+        });
+        el.btnSizeDown.addEventListener('click', () => {
+          state.textSize = Math.max(18, state.textSize - 2);
+          applyVisualPreferences();
+          saveState();
+        });
+        el.btnSizeUp.addEventListener('click', () => {
+          state.textSize = Math.min(48, state.textSize + 2);
+          applyVisualPreferences();
+          saveState();
+        });
+
+        // 焦點卡收合
+        el.btnCollapse.addEventListener('click', () => {
+          state.focusCollapsed = !state.focusCollapsed;
+          applyVisualPreferences();
+          saveState();
+        });
+
+        // 模式與閱讀尺
+        el.modeSentence.addEventListener('click', () => switchMode('sentence'));
+        el.modeChar.addEventListener('click', () => switchMode('char'));
+        el.btnRuler.addEventListener('click', () => {
+          state.rulerOn = !state.rulerOn;
+          applyVisualPreferences();
+          saveState();
+        });
+
+        // 家長設定 Modal
+        el.btnOpenSettings.addEventListener('click', () => {
+          el.editorTextarea.value = state.paragraphs.join('\n\n');
+          el.resetConfirmBox.style.display = 'none';
+          el.settingsModal.classList.add('open');
+        });
+        el.btnCloseSettings.addEventListener('click', () => el.settingsModal.classList.remove('open'));
+        el.settingsModal.addEventListener('click', (e) => {
+          if (e.target === el.settingsModal) el.settingsModal.classList.remove('open');
+        });
+
+        // 校對替換
+        el.btnSwapWish.addEventListener('click', () => swapText('實驗一個願望', '實現一個願望'));
+        el.btnSwapPronoun.addEventListener('click', () => swapText('我把他扶起來', '我把牠扶起來'));
+
+        // 音效與語音語言
+        el.btnSound.addEventListener('click', () => {
+          state.soundOn = !state.soundOn;
+          applyVisualPreferences();
+          saveState();
+        });
+        el.selectVoiceLang.addEventListener('change', (e) => {
+          state.voiceLang = e.target.value;
+          saveState();
+        });
+
+        // 儲存文章與還原預設
+        el.btnSaveArticle.addEventListener('click', () => {
+          const lines = el.editorTextarea.value
+            .split(/\r?\n/)
+            .map(l => l.trim())
+            .filter(Boolean);
+          if (lines.length === 0) {
+            showToast('文章內容不能是空的喔！');
+            return;
+          }
+          state.paragraphs = lines;
+          state.index = 0;
+          buildUnits();
+          renderArticle();
+          updateHighlightAndUI(true);
+          el.settingsModal.classList.remove('open');
+          showToast('文章已儲存並套用！');
+        });
+
+        el.btnRestoreDefault.addEventListener('click', () => {
+          state.paragraphs = [...DEFAULT_PARAGRAPHS];
+          state.index = 0;
+          el.editorTextarea.value = state.paragraphs.join('\n\n');
+          buildUnits();
+          renderArticle();
+          updateHighlightAndUI(true);
+          showToast('已還原預設作文！');
+        });
+
+        // 進度重置（帶確認步驟）
+        el.btnResetProgress.addEventListener('click', () => {
+          el.resetConfirmBox.style.display = 'block';
+        });
+        el.btnResetNo.addEventListener('click', () => {
+          el.resetConfirmBox.style.display = 'none';
+        });
+        el.btnResetYes.addEventListener('click', () => {
+          state.index = 0;
+          el.resetConfirmBox.style.display = 'none';
+          el.settingsModal.classList.remove('open');
+          updateHighlightAndUI(true);
+          showToast('已回到最開頭！');
+        });
+
+        // 完成彈窗
+        el.btnCompleteView.addEventListener('click', () => {
+          el.completeModal.classList.remove('open');
+        });
+        el.btnCompleteRestart.addEventListener('click', () => {
+          el.completeModal.classList.remove('open');
+          state.index = 0;
+          updateHighlightAndUI(true);
+        });
+
+        // 視窗大小改變時重新調整 sticky 間距
+        window.addEventListener('resize', applyVisualPreferences);
+      }
+
+      /* =================================================================
+         初始化
+         ================================================================= */
+      function init() {
+        loadState();
+        buildUnits();
+        applyVisualPreferences();
+        renderArticle();
+        updateHighlightAndUI(false);
+        bindEvents();
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
