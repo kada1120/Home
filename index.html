@@ -19,6 +19,10 @@
 			--accent-go: #2B3A67;
 			--accent-c4: #C95B48;
 			--accent-gomoku: #2B7A78;
+			--accent-chess: #B83B32;
+			--accent-follow: #3B6EA5;
+			--accent-clock: #B47B2B;
+			--accent-strip: #6E56A8;
 			--border-subtle: rgba(4, 20, 58, 0.10);
 			--shadow-soft: 0 10px 28px rgba(4, 20, 58, 0.08);
 			--shadow-hover: 0 18px 36px rgba(4, 20, 58, 0.14);
@@ -150,13 +154,13 @@
 			z-index: 1;
 			flex: 1;
 			width: 100%;
-			max-width: 860px;
+			max-width: 1080px;
 			display: flex;
 			flex-direction: column;
 			align-items: center;
 			justify-content: center;
-			padding: 48px 20px 44px;
-			gap: 44px;
+			padding: 44px 20px 42px;
+			gap: 38px;
 		}
 
 		/* Hero Logo */
@@ -262,8 +266,20 @@
 		.game-grid {
 			width: 100%;
 			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 18px;
+		}
+
+		.tools-grid {
+			width: 100%;
+			max-width: 840px;
+			display: grid;
 			grid-template-columns: repeat(3, minmax(0, 1fr));
-			gap: 20px;
+			gap: 18px;
+		}
+
+		.tools-section .section-header {
+			animation-delay: 0.42s;
 		}
 
 		.game-btn {
@@ -273,8 +289,8 @@
 			position: relative;
 			display: flex;
 			align-items: center;
-			gap: 14px;
-			padding: 18px 20px;
+			gap: 12px;
+			padding: 17px 16px;
 			border-radius: 16px;
 			background: var(--surface);
 			backdrop-filter: blur(8px);
@@ -305,7 +321,27 @@
 
 		.game-btn:nth-child(3) {
 			--btn-accent: var(--accent-gomoku);
+			animation-delay: 0.34s;
+		}
+
+		.game-btn:nth-child(4) {
+			--btn-accent: var(--accent-chess);
 			animation-delay: 0.4s;
+		}
+
+		.tools-grid .game-btn:nth-child(1) {
+			--btn-accent: var(--accent-follow);
+			animation-delay: 0.48s;
+		}
+
+		.tools-grid .game-btn:nth-child(2) {
+			--btn-accent: var(--accent-clock);
+			animation-delay: 0.54s;
+		}
+
+		.tools-grid .game-btn:nth-child(3) {
+			--btn-accent: var(--accent-strip);
+			animation-delay: 0.6s;
 		}
 
 		/* Cursor spotlight */
@@ -463,11 +499,55 @@
 			position: relative;
 			z-index: 1;
 			width: 100%;
-			padding: 26px 20px 34px;
+			padding: 24px 20px 30px;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 14px;
 			text-align: center;
 			background: linear-gradient(to top, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.28));
 			border-top: 1px solid rgba(4, 20, 58, 0.12);
-			animation: fadeInUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.48s both;
+			animation: fadeInUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.62s both;
+		}
+
+		.blog-link {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			padding: 8px 18px;
+			border-radius: 999px;
+			background: var(--surface);
+			border: 1px solid var(--border-subtle);
+			box-shadow: 0 4px 12px rgba(4, 20, 58, 0.06);
+			color: var(--ink-soft);
+			font-size: 14px;
+			font-weight: 700;
+			letter-spacing: 0.04em;
+			text-decoration: none;
+			transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease, background-color 0.28s ease;
+		}
+
+		.blog-link:hover {
+			transform: translateY(-2px);
+			color: var(--accent-blue);
+			background: rgba(255, 255, 255, 0.96);
+			border-color: color-mix(in srgb, var(--accent-blue) 45%, transparent);
+			box-shadow: 0 8px 18px rgba(4, 20, 58, 0.11);
+		}
+
+		.blog-link:active {
+			transform: translateY(0px) scale(0.98);
+		}
+
+		.blog-link:focus-visible {
+			outline: 2px solid var(--accent-blue);
+			outline-offset: 3px;
+		}
+
+		.blog-link-domain {
+			font-weight: 400;
+			font-size: 12.5px;
+			opacity: 0.8;
 		}
 
 		.motto {
@@ -490,13 +570,26 @@
 			box-shadow: 0 10px 24px rgba(4, 20, 58, 0.12);
 		}
 
+		@media (max-width: 960px) {
+			.game-grid {
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				max-width: 600px;
+			}
+
+			.tools-grid {
+				grid-template-columns: repeat(3, minmax(0, 1fr));
+				max-width: 760px;
+			}
+		}
+
 		@media (max-width: 720px) {
 			main {
 				padding: 38px 18px 34px;
-				gap: 34px;
+				gap: 32px;
 			}
 
-			.game-grid {
+			.game-grid,
+			.tools-grid {
 				grid-template-columns: 1fr;
 				max-width: 400px;
 				gap: 14px;
@@ -643,12 +736,115 @@
 						</svg>
 					</span>
 				</a>
+
+				<!-- 中國象棋 -->
+				<a class="game-btn" href="https://xkada.com/chess.html" target="_blank" rel="noopener noreferrer" aria-label="中國象棋 Chinese Chess">
+					<span class="game-accent-bar" aria-hidden="true"></span>
+					<span class="game-icon" aria-hidden="true">
+						<svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+							<rect x="2.5" y="2.5" width="23" height="23" rx="4" fill="#F2E2C9" stroke="#C4A070" stroke-width="1"/>
+							<path d="M14 2.5V25.5M2.5 14H25.5" stroke="#D1B28A" stroke-width="0.75" opacity="0.6"/>
+							<circle cx="14" cy="14" r="9.4" fill="#FFF7EB" stroke="#B83B32" stroke-width="1.5"/>
+							<circle cx="14" cy="14" r="7.4" fill="none" stroke="#B83B32" stroke-width="0.75" stroke-dasharray="1.8 1"/>
+							<text x="14" y="18.1" text-anchor="middle" fill="#B83B32" font-size="11.5" font-weight="700" font-family="'Noto Sans TC', serif">帥</text>
+						</svg>
+					</span>
+					<span class="game-text">
+						<span class="game-title">中國象棋</span>
+						<span class="game-sub">Chinese Chess</span>
+					</span>
+					<span class="game-arrow" aria-hidden="true">
+						<svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+							<path d="M3.5 8H12.5M8.5 4L12.5 8L8.5 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+						</svg>
+					</span>
+				</a>
+			</nav>
+		</section>
+
+		<section class="games-section tools-section" aria-label="實用小工具導航">
+			<div class="section-header">實用小工具 · Useful Tools</div>
+
+			<nav class="tools-grid">
+				<!-- Follow -->
+				<a class="game-btn" href="https://xkada.com/follow.html" target="_blank" rel="noopener noreferrer" aria-label="Follow 工具">
+					<span class="game-accent-bar" aria-hidden="true"></span>
+					<span class="game-icon" aria-hidden="true">
+						<svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+							<rect x="3" y="3" width="22" height="22" rx="5" fill="#E6EFF9" stroke="#8CB0D8" stroke-width="1"/>
+							<circle cx="14" cy="14" r="6.2" stroke="#3B6EA5" stroke-width="1.5" stroke-dasharray="2.4 1.8"/>
+							<circle cx="14" cy="14" r="2.6" fill="#3B6EA5"/>
+							<path d="M14 5.5V7.8M14 20.2V22.5M5.5 14H7.8M20.2 14H22.5" stroke="#3B6EA5" stroke-width="1.4" stroke-linecap="round"/>
+						</svg>
+					</span>
+					<span class="game-text">
+						<span class="game-title">Follow</span>
+						<span class="game-sub">xkada.com/follow</span>
+					</span>
+					<span class="game-arrow" aria-hidden="true">
+						<svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+							<path d="M3.5 8H12.5M8.5 4L12.5 8L8.5 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+						</svg>
+					</span>
+				</a>
+
+				<!-- 時鐘工具 -->
+				<a class="game-btn" href="https://xkada.com/clock.html" target="_blank" rel="noopener noreferrer" aria-label="時鐘工具 Clock">
+					<span class="game-accent-bar" aria-hidden="true"></span>
+					<span class="game-icon" aria-hidden="true">
+						<svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+							<rect x="3" y="3" width="22" height="22" rx="5" fill="#F7EFE2" stroke="#D4B483" stroke-width="1"/>
+							<circle cx="14" cy="14" r="7.5" fill="#FFFDF8" stroke="#B47B2B" stroke-width="1.6"/>
+							<path d="M14 9.5V14L17 15.8" stroke="#B47B2B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+							<circle cx="14" cy="14" r="1.2" fill="#B47B2B"/>
+						</svg>
+					</span>
+					<span class="game-text">
+						<span class="game-title">時鐘工具</span>
+						<span class="game-sub">Clock</span>
+					</span>
+					<span class="game-arrow" aria-hidden="true">
+						<svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+							<path d="M3.5 8H12.5M8.5 4L12.5 8L8.5 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+						</svg>
+					</span>
+				</a>
+
+				<!-- Strip -->
+				<a class="game-btn" href="https://strip.xkada.com" target="_blank" rel="noopener noreferrer" aria-label="Strip 工具">
+					<span class="game-accent-bar" aria-hidden="true"></span>
+					<span class="game-icon" aria-hidden="true">
+						<svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+							<rect x="3" y="3" width="22" height="22" rx="5" fill="#ECEAF6" stroke="#A59CC9" stroke-width="1"/>
+							<rect x="6.5" y="7.5" width="15" height="3.2" rx="1.6" fill="#6E56A8"/>
+							<rect x="6.5" y="12.4" width="10.5" height="3.2" rx="1.6" fill="#8E79C2"/>
+							<rect x="6.5" y="17.3" width="13.2" height="3.2" rx="1.6" fill="#B2A3D9"/>
+						</svg>
+					</span>
+					<span class="game-text">
+						<span class="game-title">Strip</span>
+						<span class="game-sub">strip.xkada.com</span>
+					</span>
+					<span class="game-arrow" aria-hidden="true">
+						<svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+							<path d="M3.5 8H12.5M8.5 4L12.5 8L8.5 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+						</svg>
+					</span>
+				</a>
 			</nav>
 		</section>
 	</main>
 
 	<footer>
 		<p class="motto">May our past be past, May our good luck last</p>
+		<a class="blog-link" href="https://blog.xkada.com/" target="_blank" rel="noopener noreferrer" aria-label="我的 Blog - blog.xkada.com">
+			<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+				<path d="M11.6 2.4L13.6 4.4L5.6 12.4H3.6V10.4L11.6 2.4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+				<path d="M2.5 14H13.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+			</svg>
+			<span>我的 Blog</span>
+			<span class="blog-link-domain">blog.xkada.com</span>
+		</a>
 	</footer>
 
 	<script>
