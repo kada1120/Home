@@ -21,6 +21,7 @@
 			--accent-gomoku: #2B7A78;
 			--accent-chess: #B83B32;
 			--accent-follow: #3B6EA5;
+			--accent-word: #2D7D5F;
 			--accent-clock: #B47B2B;
 			--accent-strip: #6E56A8;
 			--border-subtle: rgba(4, 20, 58, 0.10);
@@ -154,7 +155,7 @@
 			z-index: 1;
 			flex: 1;
 			width: 100%;
-			max-width: 1080px;
+			max-width: 1180px;
 			display: flex;
 			flex-direction: column;
 			align-items: center;
@@ -272,9 +273,8 @@
 
 		.tools-grid {
 			width: 100%;
-			max-width: 920px;
 			display: grid;
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-template-columns: repeat(4, minmax(0, 1fr));
 			gap: 18px;
 		}
 
@@ -331,17 +331,22 @@
 
 		.tools-grid .game-btn:nth-child(1) {
 			--btn-accent: var(--accent-follow);
-			animation-delay: 0.48s;
+			animation-delay: 0.46s;
 		}
 
 		.tools-grid .game-btn:nth-child(2) {
-			--btn-accent: var(--accent-clock);
-			animation-delay: 0.54s;
+			--btn-accent: var(--accent-word);
+			animation-delay: 0.52s;
 		}
 
 		.tools-grid .game-btn:nth-child(3) {
+			--btn-accent: var(--accent-clock);
+			animation-delay: 0.58s;
+		}
+
+		.tools-grid .game-btn:nth-child(4) {
 			--btn-accent: var(--accent-strip);
-			animation-delay: 0.6s;
+			animation-delay: 0.64s;
 		}
 
 		/* Cursor spotlight */
@@ -571,14 +576,10 @@
 		}
 
 		@media (max-width: 960px) {
-			.game-grid {
+			.game-grid,
+			.tools-grid {
 				grid-template-columns: repeat(2, minmax(0, 1fr));
 				max-width: 600px;
-			}
-
-			.tools-grid {
-				grid-template-columns: repeat(3, minmax(0, 1fr));
-				max-width: 760px;
 			}
 		}
 
@@ -780,6 +781,28 @@
 					<span class="game-text">
 						<span class="game-title">跟寫小幫手</span>
 						<span class="game-sub">Writing follow helper</span>
+					</span>
+					<span class="game-arrow" aria-hidden="true">
+						<svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+							<path d="M3.5 8H12.5M8.5 4L12.5 8L8.5 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+						</svg>
+					</span>
+				</a>
+
+				<!-- 文字處理 -->
+				<a class="game-btn" href="https://portal.xkada.com/word_processing.html" target="_blank" rel="noopener noreferrer" aria-label="文字處理 Word Processing">
+					<span class="game-accent-bar" aria-hidden="true"></span>
+					<span class="game-icon" aria-hidden="true">
+						<svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+							<rect x="3" y="3" width="22" height="22" rx="5" fill="#E7F3EE" stroke="#8CC2AD" stroke-width="1"/>
+							<path d="M8.5 6.8H16.2L19.5 10.1V20.2C19.5 20.75 19.05 21.2 18.5 21.2H8.5C7.95 21.2 7.5 20.75 7.5 20.2V7.8C7.5 7.25 7.95 6.8 8.5 6.8Z" fill="#FFFDF9" stroke="#2D7D5F" stroke-width="1.4" stroke-linejoin="round"/>
+							<path d="M15.8 6.8V10.4H19.5" stroke="#2D7D5F" stroke-width="1.2" stroke-linejoin="round"/>
+							<path d="M10.2 12.6H16.8M10.2 15.4H16.8M10.2 18.2H14.2" stroke="#2D7D5F" stroke-width="1.3" stroke-linecap="round"/>
+						</svg>
+					</span>
+					<span class="game-text">
+						<span class="game-title">文字處理</span>
+						<span class="game-sub">Word Processing</span>
 					</span>
 					<span class="game-arrow" aria-hidden="true">
 						<svg width="14" height="14" viewBox="0 0 16 16" fill="none">
