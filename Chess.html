@@ -1,0 +1,2601 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>中國象棋練習 · Xiangqi Practice</title>
+<style>
+  :root {
+    --bg: #f3ecde;
+    --bg-accent: #e8dcc4;
+    --surface: #fffdf8;
+    --surface-2: #f7f1e3;
+    --border: #d5c3a1;
+    --text: #2e241b;
+    --text-muted: #6e5c49;
+    --primary: #8e241b;
+    --primary-hover: #731b14;
+    --gold: #c8963e;
+    --wood-frame: #4f2c17;
+    --wood-frame-light: #6e4126;
+    --board-bg: #ebd09d;
+    --board-line: #4b311d;
+    --red-piece: #a61c1c;
+    --black-piece: #1f2429;
+    --shadow: 0 12px 32px rgba(46, 36, 27, 0.14);
+    --shadow-sm: 0 3px 10px rgba(46, 36, 27, 0.08);
+    --radius: 14px;
+    --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    --font-serif: "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", "Noto Serif TC", "Georgia", serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: var(--font-ui);
+    color: var(--text);
+    background:
+      radial-gradient(circle at 12% 10%, rgba(200, 150, 62, 0.12), transparent 36%),
+      radial-gradient(circle at 88% 90%, rgba(142, 36, 27, 0.08), transparent 40%),
+      linear-gradient(160deg, var(--bg) 0%, var(--bg-accent) 100%);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 14px 16px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #f9ecd2, #dfc08d);
+    border: 2.5px solid var(--red-piece);
+    color: var(--red-piece);
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.16), inset 0 0 0 2px rgba(166,28,28,0.22);
+    flex-shrink: 0;
+  }
+
+  .brand-text h1 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+
+  .brand-text p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button, select {
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--surface-2);
+    border-color: #bfa57a;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+
+  .btn-gold {
+    background: #fff7e6;
+    border-color: #d7b269;
+    color: #6b490c;
+  }
+
+  .btn-gold:hover:not(:disabled) {
+    background: #fcedcc;
+    border-color: #c5963c;
+  }
+
+  .lang-switch {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+
+  .lang-switch button {
+    border: none;
+    background: transparent;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .lang-switch button.active {
+    background: var(--wood-frame);
+    color: #fffdf8;
+  }
+
+  /* Main layout */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(300px, 0.68fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  /* Board wrapper */
+  .board-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .status-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+  }
+
+  .turn-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .turn-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.6), 0 1px 3px rgba(0,0,0,0.25);
+  }
+
+  .turn-dot.red { background: var(--red-piece); }
+  .turn-dot.black { background: var(--black-piece); }
+
+  .status-pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #ede4d2;
+    color: var(--text);
+  }
+
+  .status-pill.check {
+    background: #fde2e2;
+    color: #9b1c1c;
+    animation: pulseCheck 1.1s ease-in-out infinite;
+  }
+
+  .status-pill.thinking {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .status-pill.win {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .status-pill.lose {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  @keyframes pulseCheck {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.65; }
+  }
+
+  .canvas-frame {
+    width: 100%;
+    max-width: 500px;
+    aspect-ratio: 9 / 10.6;
+    position: relative;
+    border-radius: 12px;
+    background: linear-gradient(145deg, var(--wood-frame-light), var(--wood-frame));
+    padding: 10px;
+    box-shadow:
+      0 14px 28px rgba(45, 25, 10, 0.28),
+      inset 0 1px 1px rgba(255, 226, 178, 0.35),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.35);
+    touch-action: manipulation;
+  }
+
+  canvas#board {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: inset 0 0 14px rgba(60, 35, 12, 0.25);
+  }
+
+  .board-footer {
+    width: 100%;
+    max-width: 500px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .board-footer .btn-group {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .captured-mini {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Side Panel */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .panel-title {
+    margin: 0 0 10px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--wood-frame);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    letter-spacing: 0.01em;
+  }
+
+  .control-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .field select {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 9px;
+    padding: 7px 9px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .seg-buttons {
+    display: flex;
+    gap: 5px;
+  }
+
+  .seg-buttons button {
+    flex: 1;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    padding: 6px 6px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .seg-buttons button.active {
+    background: var(--wood-frame);
+    border-color: var(--wood-frame);
+    color: #fffdf8;
+  }
+
+  /* Captured pieces */
+  .captured-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 0;
+  }
+
+  .captured-row + .captured-row {
+    border-top: 1px dashed var(--border);
+  }
+
+  .captured-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    width: 68px;
+    flex-shrink: 0;
+    padding-top: 3px;
+  }
+
+  .captured-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 26px;
+    align-items: center;
+  }
+
+  .cap-chip {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-serif);
+    font-size: 13px;
+    font-weight: 700;
+    background: radial-gradient(circle at 30% 30%, #fcf1db, #dfc292);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.18);
+  }
+
+  .cap-chip.en {
+    font-family: var(--font-ui);
+    font-size: 11px;
+  }
+
+  .cap-chip.red { color: var(--red-piece); border: 1.5px solid var(--red-piece); }
+  .cap-chip.black { color: var(--black-piece); border: 1.5px solid var(--black-piece); }
+
+  .empty-note {
+    font-size: 12px;
+    color: #a08f79;
+    font-style: italic;
+  }
+
+  /* History list */
+  .history-wrap {
+    max-height: 230px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    padding: 6px;
+  }
+
+  .history-row {
+    display: grid;
+    grid-template-columns: 32px 1fr 1fr;
+    gap: 6px;
+    align-items: center;
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-size: 12.5px;
+  }
+
+  .history-row:nth-child(even) {
+    background: rgba(255, 253, 248, 0.65);
+  }
+
+  .history-num {
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+
+  .move-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .move-tag.red { color: var(--red-piece); }
+  .move-tag.black { color: var(--black-piece); }
+
+  .tip-box {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    background: #fff9ec;
+    border: 1px solid #e4cfa0;
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .tip-box strong {
+    color: var(--wood-frame);
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(26, 18, 12, 0.56);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 720px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(20, 12, 6, 0.36);
+    padding: 20px;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+
+  .modal-header h2 {
+    margin: 0;
+    font-size: 18px;
+    color: var(--wood-frame);
+  }
+
+  .close-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .rules-intro {
+    font-size: 13.5px;
+    line-height: 1.6;
+    margin: 0 0 14px;
+    color: var(--text);
+  }
+
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .rule-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .rule-piece {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 30% 28%, #fcf1db, #dfc292);
+    border: 2px solid var(--red-piece);
+    color: var(--red-piece);
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 700;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.14);
+  }
+
+  .rule-piece.black {
+    border-color: var(--black-piece);
+    color: var(--black-piece);
+  }
+
+  .rule-body h3 {
+    margin: 0 0 3px;
+    font-size: 13.5px;
+    color: var(--text);
+  }
+
+  .rule-body p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.48;
+    color: var(--text-muted);
+  }
+
+  .rules-special {
+    background: #fff9ec;
+    border: 1px solid #e4cfa0;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+
+  .rules-special h3 {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    color: var(--wood-frame);
+  }
+
+  .rules-special ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+
+  /* Game Over Modal */
+  .gameover-modal {
+    max-width: 400px;
+    text-align: center;
+  }
+
+  .gameover-icon {
+    font-size: 46px;
+    line-height: 1;
+    margin-bottom: 10px;
+  }
+
+  .gameover-modal h2 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    color: var(--wood-frame);
+  }
+
+  .gameover-modal p {
+    margin: 0 0 18px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .gameover-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(46, 36, 27, 0.94);
+    color: #fffdf8;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.24);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    z-index: 120;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 880px) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+    .canvas-frame {
+      max-width: 520px;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .app { padding: 10px 10px 24px; gap: 10px; }
+    header { padding: 9px 12px; }
+    .brand-text h1 { font-size: 16px; }
+    .board-card { padding: 10px; }
+    .canvas-frame { padding: 7px; }
+    .btn { padding: 6px 10px; font-size: 12px; }
+    .control-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-badge" id="brandBadge">帥</div>
+      <div class="brand-text">
+        <h1 id="appTitle">中國象棋練習</h1>
+        <p id="appSubtitle">與 AI 離線對弈 · 支援繁體中文與英文切換</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-gold" id="btnRules" type="button">📖 <span id="lblRules">規則簡介</span></button>
+      <button class="btn" id="btnSound" type="button">🔊 <span id="lblSound">音效</span></button>
+      <div class="lang-switch" role="group" aria-label="Language switch">
+        <button id="langZh" class="active" type="button">中文</button>
+        <button id="langEn" type="button">English</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="board-card">
+      <div class="status-bar">
+        <div class="turn-indicator">
+          <span class="turn-dot red" id="turnDot"></span>
+          <span id="turnText">紅方先行</span>
+        </div>
+        <span class="status-pill" id="statusPill">準備就緒</span>
+      </div>
+
+      <div class="canvas-frame" id="canvasFrame">
+        <canvas id="board"></canvas>
+      </div>
+
+      <div class="board-footer">
+        <div class="btn-group">
+          <button class="btn btn-primary" id="btnNewGame" type="button">↻ <span id="lblNewGame">新局</span></button>
+          <button class="btn" id="btnUndo" type="button">↩ <span id="lblUndo">悔棋</span></button>
+          <button class="btn btn-gold" id="btnHint" type="button">💡 <span id="lblHint">提示</span></button>
+          <button class="btn" id="btnFlip" type="button">⇅ <span id="lblFlip">翻轉</span></button>
+        </div>
+        <div class="captured-mini" id="moveCountText">第 0 手</div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="panel">
+        <h2 class="panel-title"><span id="lblSettings">對局設定</span></h2>
+        <div class="control-grid">
+          <div class="field">
+            <label for="selectDifficulty" id="lblDifficulty">AI 難度</label>
+            <select id="selectDifficulty">
+              <option value="1" id="optEasy">入門 (Easy)</option>
+              <option value="2" selected id="optMedium">進階 (Medium)</option>
+              <option value="3" id="optHard">大師 (Hard)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="selectSide" id="lblSide">玩家執方</label>
+            <select id="selectSide">
+              <option value="r" id="optRed">執紅先走 (Red)</option>
+              <option value="b" id="optBlack">執黑後走 (Black)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label id="lblPieceStyle">棋面文字</label>
+          <div class="seg-buttons">
+            <button type="button" data-pstyle="zh" class="active" id="psZh">中文</button>
+            <button type="button" data-pstyle="both" id="psBoth">中/EN</button>
+            <button type="button" data-pstyle="en" id="psEn">EN</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">
+          <span id="lblCaptured">已吃棋子</span>
+          <span id="materialScore" style="font-size:12px;color:var(--text-muted);font-weight:700;">= 0</span>
+        </h2>
+        <div class="captured-row">
+          <div class="captured-label" id="lblCapByRed">紅方吃得</div>
+          <div class="captured-list" id="capByRed"></div>
+        </div>
+        <div class="captured-row">
+          <div class="captured-label" id="lblCapByBlack">黑方吃得</div>
+          <div class="captured-list" id="capByBlack"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title"><span id="lblHistory">棋譜記錄</span></h2>
+        <div class="history-wrap" id="historyWrap"></div>
+      </div>
+
+      <div class="tip-box" id="tipBox">
+        <strong>小貼士：</strong>點擊棋子查看合法走法（綠點為移動、紅圈為吃子）。卡關時可點擊「提示」讓 AI 推薦好棋，或點擊「悔棋」重來。
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- Rules Modal -->
+<div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="rulesTitle">中國象棋規則簡介</h2>
+      <button class="close-btn" id="btnCloseRules" type="button" aria-label="Close">&times;</button>
+    </div>
+    <p class="rules-intro" id="rulesIntro"></p>
+    <div class="rules-grid" id="rulesGrid"></div>
+    <div class="rules-special">
+      <h3 id="rulesSpecialTitle"></h3>
+      <ul id="rulesSpecialList"></ul>
+    </div>
+  </div>
+</div>
+
+<!-- Game Over Modal -->
+<div class="modal-backdrop" id="gameOverModal" role="dialog" aria-modal="true" aria-labelledby="goTitle">
+  <div class="modal gameover-modal">
+    <div class="gameover-icon" id="goIcon">🏆</div>
+    <h2 id="goTitle">對局結束</h2>
+    <p id="goMessage"></p>
+    <div class="gameover-actions">
+      <button class="btn" id="btnGoClose" type="button">檢視棋盤</button>
+      <button class="btn btn-primary" id="btnGoNew" type="button">再來一局</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------------- I18N ----------------
+  const I18N = {
+    zh: {
+      appTitle: '中國象棋練習',
+      appSubtitle: '與 AI 離線對弈 · 支援繁體中文與英文切換',
+      rulesBtn: '規則簡介',
+      soundOn: '音效',
+      soundOff: '靜音',
+      newGame: '新局',
+      undo: '悔棋',
+      hint: '提示',
+      flip: '翻轉',
+      settings: '對局設定',
+      difficulty: 'AI 難度',
+      easy: '入門',
+      medium: '進階',
+      hard: '大師',
+      side: '玩家執方',
+      playRed: '執紅先走',
+      playBlack: '執黑後走',
+      pieceStyle: '棋面文字',
+      psZh: '中文',
+      psBoth: '中/EN',
+      psEn: 'EN',
+      captured: '已吃棋子',
+      capByRed: '紅方吃得',
+      capByBlack: '黑方吃得',
+      noneYet: '尚無',
+      history: '棋譜記錄',
+      noMoves: '尚未落子',
+      movesCount: n => `第 ${n} 手`,
+      turnRed: '紅方走棋',
+      turnBlack: '黑方走棋',
+      ready: '準備就緒',
+      yourTurn: '輪到你',
+      thinking: 'AI 思考中…',
+      check: '將軍！',
+      checkmateRedWin: '將死！紅方獲勝',
+      checkmateBlackWin: '將死！黑方獲勝',
+      stalemateRedWin: '困斃！紅方獲勝',
+      stalemateBlackWin: '困斃！黑方獲勝',
+      youWinTitle: '恭喜你獲勝！',
+      youLoseTitle: 'AI 獲勝，再接再厲！',
+      reviewBoard: '檢視棋盤',
+      playAgain: '再來一局',
+      cannotUndo: '目前沒有可悔的步數',
+      undid: '已悔棋',
+      hintShown: '已標示 AI 推薦走法',
+      hintBusy: 'AI 思考中，請稍候',
+      gameOverHint: '對局已結束，請開新局',
+      newGameStarted: '新局開始！',
+      riverLeft: '楚 河',
+      riverRight: '漢 界',
+      tipHtml: '<strong>小貼士：</strong>點擊棋子查看合法走法（綠點為移動、紅圈為吃子）。卡關時可按「提示」讓 AI 推薦好棋，或按「悔棋」重新嘗試。',
+      rulesTitle: '中國象棋規則簡介',
+      rulesIntro: '中國象棋由紅黑雙方輪流走棋，紅方先手。目標是將死（使對方無合法步可解除將軍）或困斃（對方無任何合法步可走）對方的帥/將。棋盤共 9 條豎線、10 條橫線，中間為「楚河漢界」，兩側有「九宮」。',
+      rulesPieces: [
+        { g: '帥', cls: '', name: '帥 / 將 (King)', desc: '只能在己方九宮內沿橫豎線走一格。雙方帥將不可在同一直線無子相隔對面（飛將）。' },
+        { g: '仕', cls: '', name: '仕 / 士 (Advisor)', desc: '只能在己方九宮內沿斜線走一格，專門保護帥/將。' },
+        { g: '相', cls: '', name: '相 / 象 (Elephant)', desc: '每次走「田」字斜對角兩格，不能過河。若田字中心有子（塞象眼）則不能飛過。' },
+        { g: '俥', cls: '', name: '俥 / 車 (Chariot)', desc: '沿橫線或豎線不限格數直走，不能跳過其他棋子，威力最強。' },
+        { g: '傌', cls: '', name: '傌 / 馬 (Horse)', desc: '走「日」字（先直一格再斜一格）。若出發點相鄰直向有子（蹩馬腿）則受阻。' },
+        { g: '炮', cls: '', name: '炮 / 砲 (Cannon)', desc: '移動同車；但吃子時必須隔著恰好一枚棋子（炮架）跳過並吃掉目標。' },
+        { g: '兵', cls: '', name: '兵 / 卒 (Soldier)', desc: '每次走一格，永遠不可後退。過河前只能向前，過河後可向前、左或右橫走。' }
+      ],
+      rulesSpecialTitle: '特別規則與勝負',
+      rulesSpecial: [
+        '將軍（Check）：若一方走棋後直接威脅對方帥/將，對方必須立刻應將（逃帥、墊子或吃掉將軍之子）。',
+        '將帥照面（Flying General）：雙方的帥與將絕不可在同一條直線上面對面且中間沒有任何棋子。',
+        '將死與困斃：使對方無合法應將之步為將死；即使未將軍，若輪到對方卻無任何合法步可走也判對方負（困斃）。',
+        '快捷練習：本工具內建三段 AI 難度、合法步數標示、悔棋與提示功能，適合初學及進階練習。'
+      ],
+      pieceName: {
+        r: { K: '帥', A: '仕', E: '相', R: '俥', H: '傌', C: '炮', P: '兵' },
+        b: { K: '將', A: '士', E: '象', R: '車', H: '馬', C: '砲', P: '卒' }
+      },
+      pieceShort: {
+        r: { K: '帥', A: '仕', E: '相', R: '俥', H: '傌', C: '炮', P: '兵' },
+        b: { K: '將', A: '士', E: '象', R: '車', H: '馬', C: '砲', P: '卒' }
+      },
+      sideLabel: { r: '紅', b: '黑' }
+    },
+    en: {
+      appTitle: 'Xiangqi Practice',
+      appSubtitle: 'Play Chinese Chess vs AI · Bilingual ZH / EN',
+      rulesBtn: 'Rules',
+      soundOn: 'Sound',
+      soundOff: 'Muted',
+      newGame: 'New',
+      undo: 'Undo',
+      hint: 'Hint',
+      flip: 'Flip',
+      settings: 'Game Settings',
+      difficulty: 'AI Level',
+      easy: 'Beginner',
+      medium: 'Club',
+      hard: 'Master',
+      side: 'Your Side',
+      playRed: 'Play Red (First)',
+      playBlack: 'Play Black (Second)',
+      pieceStyle: 'Piece Labels',
+      psZh: '中文',
+      psBoth: '中/EN',
+      psEn: 'EN',
+      captured: 'Captured',
+      capByRed: 'By Red',
+      capByBlack: 'By Black',
+      noneYet: 'None',
+      history: 'Move History',
+      noMoves: 'No moves yet',
+      movesCount: n => `Move ${n}`,
+      turnRed: 'Red to move',
+      turnBlack: 'Black to move',
+      ready: 'Ready',
+      yourTurn: 'Your turn',
+      thinking: 'AI thinking…',
+      check: 'Check!',
+      checkmateRedWin: 'Checkmate! Red wins',
+      checkmateBlackWin: 'Checkmate! Black wins',
+      stalemateRedWin: 'Stalemate! Red wins',
+      stalemateBlackWin: 'Stalemate! Black wins',
+      youWinTitle: 'Victory!',
+      youLoseTitle: 'AI wins — try again!',
+      reviewBoard: 'Review Board',
+      playAgain: 'Play Again',
+      cannotUndo: 'Nothing to undo yet',
+      undid: 'Move undone',
+      hintShown: 'AI recommended move highlighted',
+      hintBusy: 'AI is thinking, please wait',
+      gameOverHint: 'Game over — start a new game',
+      newGameStarted: 'New game started!',
+      riverLeft: 'Chu River',
+      riverRight: 'Han Border',
+      tipHtml: '<strong>Tip:</strong> Click a piece to see legal moves (green dots to move, red rings to capture). Use <strong>Hint</strong> when stuck or <strong>Undo</strong> to retry a position.',
+      rulesTitle: 'How to Play Xiangqi (Chinese Chess)',
+      rulesIntro: 'Red moves first and players alternate turns. Win by checkmating the opposing General/King or leaving your opponent with no legal moves (stalemate counts as a loss). The board has 9 files × 10 ranks, divided by the River with a 3×3 Palace on each side.',
+      rulesPieces: [
+        { g: 'K', cls: '', name: 'General / King (帥/將)', desc: 'Moves 1 step orthogonally inside the 3×3 Palace. Generals cannot face each other on the same file with no pieces between them.' },
+        { g: 'A', cls: '', name: 'Advisor (仕/士)', desc: 'Moves 1 step diagonally inside the 3×3 Palace to guard the General.' },
+        { g: 'E', cls: '', name: 'Elephant (相/象)', desc: 'Moves exactly 2 steps diagonally and cannot cross the river. Blocked if a piece sits on the midpoint ("blocked eye").' },
+        { g: 'R', cls: '', name: 'Chariot (俥/車)', desc: 'Slides any number of empty squares orthogonally like a chess Rook. Strongest piece.' },
+        { g: 'H', cls: '', name: 'Horse (傌/馬)', desc: 'Moves 1 step orthogonally then 1 step diagonally. Blocked if a piece occupies the first orthogonal square ("hobbled leg").' },
+        { g: 'C', cls: '', name: 'Cannon (炮/砲)', desc: 'Moves like a Chariot when not capturing. To capture, it must jump over exactly one piece (the "screen").' },
+        { g: 'P', cls: '', name: 'Soldier (兵/卒)', desc: 'Moves 1 step forward before crossing the river. After crossing, may move forward or sideways. Never backwards.' }
+      ],
+      rulesSpecialTitle: 'Key Rules & Winning',
+      rulesSpecial: [
+        'Check: When your General is under attack, you must immediately escape, block, or capture the checking piece.',
+        'Flying General: The two Generals may never occupy the same unobstructed vertical file.',
+        'Checkmate & Stalemate: In Xiangqi, both checkmate and leaving an opponent with zero legal moves (stalemate) win the game.',
+        'Practice Tools: Choose from 3 AI levels, toggle Chinese / English piece labels, ask for a Hint, or Undo to explore lines.'
+      ],
+      pieceName: {
+        r: { K: 'King', A: 'Adv', E: 'Ele', R: 'Rook', H: 'Horse', C: 'Can', P: 'Pawn' },
+        b: { K: 'King', A: 'Adv', E: 'Ele', R: 'Rook', H: 'Horse', C: 'Can', P: 'Pawn' }
+      },
+      pieceShort: {
+        r: { K: 'K', A: 'A', E: 'E', R: 'R', H: 'H', C: 'C', P: 'P' },
+        b: { K: 'K', A: 'A', E: 'E', R: 'R', H: 'H', C: 'C', P: 'P' }
+      },
+      sideLabel: { r: 'R', b: 'B' }
+    }
+  };
+
+  // ---------------- PIECE VALUES & PST (from Red perspective, row 0 = Black top, row 9 = Red bottom) ----------------
+  const PIECE_VALUE = {
+    K: 10000,
+    R: 900,
+    C: 450,
+    H: 400,
+    E: 200,
+    A: 200,
+    P: 100
+  };
+
+  // Compact piece-square tables (10 rows x 9 cols) for Red
+  const PST_P = [
+    [ 9,  9,  9, 11, 13, 11,  9,  9,  9],
+    [19, 24, 34, 42, 44, 42, 34, 24, 19],
+    [19, 24, 32, 37, 37, 37, 32, 24, 19],
+    [19, 23, 27, 29, 30, 29, 27, 23, 19],
+    [14, 18, 20, 27, 29, 27, 20, 18, 14],
+    [ 7,  0, 13,  0, 16,  0, 13,  0,  7],
+    [ 7,  0,  7,  0, 15,  0,  7,  0,  7],
+    [ 0,  0,  0,  0,  0,  0,  0,  0,  0],
+    [ 0,  0,  0,  0,  0,  0,  0,  0,  0],
+    [ 0,  0,  0,  0,  0,  0,  0,  0,  0]
+  ];
+
+  const PST_H = [
+    [ 4,  8, 16, 12,  4, 12, 16,  8,  4],
+    [ 4, 10, 28, 16,  8, 16, 28, 10,  4],
+    [12, 14, 16, 20, 18, 20, 16, 14, 12],
+    [ 8, 24, 18, 24, 20, 24, 18, 24,  8],
+    [ 6, 16, 14, 18, 16, 18, 14, 16,  6],
+    [ 4, 12, 16, 14, 12, 14, 16, 12,  4],
+    [ 2,  6,  8,  6, 10,  6,  8,  6,  2],
+    [ 4,  2,  8,  8,  4,  8,  8,  2,  4],
+    [ 0,  2,  4,  4, -2,  4,  4,  2,  0],
+    [ 0, -4,  0,  0,  0,  0,  0, -4,  0]
+  ];
+
+  const PST_R = [
+    [14, 14, 12, 18, 16, 18, 12, 14, 14],
+    [16, 20, 18, 24, 26, 24, 18, 20, 16],
+    [12, 12, 12, 18, 18, 18, 12, 12, 12],
+    [12, 18, 16, 22, 22, 22, 16, 18, 12],
+    [12, 14, 12, 18, 18, 18, 12, 14, 12],
+    [12, 16, 14, 20, 20, 20, 14, 16, 12],
+    [ 6, 10,  8, 14, 14, 14,  8, 10,  6],
+    [ 4,  8,  6, 14, 12, 14,  6,  8,  4],
+    [ 8,  4,  8, 16,  8, 16,  8,  4,  8],
+    [-2, 10,  6, 14, 12, 14,  6, 10, -2]
+  ];
+
+  const PST_C = [
+    [ 6,  4,  0, -10, -12, -10,  0,  4,  6],
+    [ 2,  2,  0,  -4, -14,  -4,  0,  2,  2],
+    [ 2,  2,  0, -10,  -8, -10,  0,  2,  2],
+    [ 0,  0, -2,   4,  10,   4, -2,  0,  0],
+    [ 0,  0,  0,   2,   8,   2,  0,  0,  0],
+    [-2,  0,  4,   2,   6,   2,  4,  0, -2],
+    [ 0,  0,  0,   2,   4,   2,  0,  0,  0],
+    [ 4,  0,  8,   6,  10,   6,  8,  0,  4],
+    [ 0,  2,  4,   6,   6,   6,  4,  2,  0],
+    [ 0,  0,  2,   6,   6,   6,  2,  0,  0]
+  ];
+
+  const PST_A = [
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,10,0,10,0,0,0],
+    [0,0,0,0,16,0,0,0,0],
+    [0,0,0,10,0,10,0,0,0]
+  ];
+
+  const PST_E = [
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,6,0,0,0,6,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [4,0,0,0,16,0,0,0,4],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,4,0,0,0,4,0,0]
+  ];
+
+  const PST_K = [
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,0,0,1,2,1,0,0,0],
+    [0,0,0,4,8,4,0,0,0],
+    [0,0,0,8,12,8,0,0,0]
+  ];
+
+  const PST = { P: PST_P, H: PST_H, R: PST_R, C: PST_C, A: PST_A, E: PST_E, K: PST_K };
+
+  // Initial board setup
+  const INITIAL_LAYOUT = [
+    ['bR','bH','bE','bA','bK','bA','bE','bH','bR'],
+    [null,null,null,null,null,null,null,null,null],
+    [null,'bC',null,null,null,null,null,'bC',null],
+    ['bP',null,'bP',null,'bP',null,'bP',null,'bP'],
+    [null,null,null,null,null,null,null,null,null],
+    [null,null,null,null,null,null,null,null,null],
+    ['rP',null,'rP',null,'rP',null,'rP',null,'rP'],
+    [null,'rC',null,null,null,null,null,'rC',null],
+    [null,null,null,null,null,null,null,null,null],
+    ['rR','rH','rE','rA','rK','rA','rE','rH','rR']
+  ];
+
+  // ---------------- STATE ----------------
+  let lang = 'zh';
+  let pieceStyle = 'zh';
+  let soundEnabled = true;
+  let playerSide = 'r';
+  let difficulty = 2;
+  let flipped = false;
+
+  let board = [];
+  let turn = 'r';
+  let selected = null;       // {r, c}
+  let validMoves = [];       // [{r, c}]
+  let lastMove = null;       // {fr, fc, tr, tc}
+  let hintMove = null;       // {fr, fc, tr, tc}
+  let history = [];          // [{fr, fc, tr, tc, piece, captured, prevLastMove, noteZh, noteEn}]
+  let capturedByRed = [];    // piece codes (e.g. 'bR')
+  let capturedByBlack = [];  // piece codes (e.g. 'rR')
+  let gameOver = false;
+  let gameResult = null;     // {winner, reason}
+  let aiThinking = false;
+  let aiTimer = null;
+
+  // Animation state
+  let anim = null; // {piece, fr, fc, tr, tc, start, dur}
+  let rafId = null;
+
+  // Audio
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playSound(type) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (type === 'move' || type === 'capture') {
+      // Wooden piece click/clack
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const baseFreq = type === 'capture' ? 210 : 320;
+      osc.frequency.setValueAtTime(baseFreq * 1.45, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.42, now + 0.065);
+      gain.gain.setValueAtTime(type === 'capture' ? 0.34 : 0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (type === 'capture' ? 0.11 : 0.075));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+
+      // Crisp transient knock
+      const bufferSize = Math.floor(ctx.sampleRate * 0.035);
+      const buf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = type === 'capture' ? 900 : 1200;
+      filter.Q.value = 1.6;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(type === 'capture' ? 0.28 : 0.16, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+      noise.connect(filter);
+      filter.connect(ng);
+      ng.connect(ctx.destination);
+      noise.start(now);
+    } else if (type === 'check') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.setValueAtTime(880, now + 0.08);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    } else if (type === 'win' || type === 'lose') {
+      const notes = type === 'win' ? [523, 659, 784, 1046] : [392, 349, 311, 261];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const t = now + idx * 0.11;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.14, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.3);
+      });
+    }
+  }
+
+  // Safe localStorage
+  function savePref(k, v) {
+    try { localStorage.setItem('xq_' + k, String(v)); } catch (_) {}
+  }
+  function loadPref(k, fallback) {
+    try {
+      const v = localStorage.getItem('xq_' + k);
+      return v === null ? fallback : v;
+    } catch (_) { return fallback; }
+  }
+
+  // ---------------- DOM ----------------
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+  const canvasFrame = document.getElementById('canvasFrame');
+
+  const els = {
+    brandBadge: document.getElementById('brandBadge'),
+    appTitle: document.getElementById('appTitle'),
+    appSubtitle: document.getElementById('appSubtitle'),
+    btnRules: document.getElementById('btnRules'),
+    lblRules: document.getElementById('lblRules'),
+    btnSound: document.getElementById('btnSound'),
+    lblSound: document.getElementById('lblSound'),
+    langZh: document.getElementById('langZh'),
+    langEn: document.getElementById('langEn'),
+    turnDot: document.getElementById('turnDot'),
+    turnText: document.getElementById('turnText'),
+    statusPill: document.getElementById('statusPill'),
+    btnNewGame: document.getElementById('btnNewGame'),
+    lblNewGame: document.getElementById('lblNewGame'),
+    btnUndo: document.getElementById('btnUndo'),
+    lblUndo: document.getElementById('lblUndo'),
+    btnHint: document.getElementById('btnHint'),
+    lblHint: document.getElementById('lblHint'),
+    btnFlip: document.getElementById('btnFlip'),
+    lblFlip: document.getElementById('lblFlip'),
+    moveCountText: document.getElementById('moveCountText'),
+    lblSettings: document.getElementById('lblSettings'),
+    lblDifficulty: document.getElementById('lblDifficulty'),
+    selectDifficulty: document.getElementById('selectDifficulty'),
+    optEasy: document.getElementById('optEasy'),
+    optMedium: document.getElementById('optMedium'),
+    optHard: document.getElementById('optHard'),
+    lblSide: document.getElementById('lblSide'),
+    selectSide: document.getElementById('selectSide'),
+    optRed: document.getElementById('optRed'),
+    optBlack: document.getElementById('optBlack'),
+    lblPieceStyle: document.getElementById('lblPieceStyle'),
+    psZh: document.getElementById('psZh'),
+    psBoth: document.getElementById('psBoth'),
+    psEn: document.getElementById('psEn'),
+    lblCaptured: document.getElementById('lblCaptured'),
+    lblCapByRed: document.getElementById('lblCapByRed'),
+    lblCapByBlack: document.getElementById('lblCapByBlack'),
+    capByRed: document.getElementById('capByRed'),
+    capByBlack: document.getElementById('capByBlack'),
+    materialScore: document.getElementById('materialScore'),
+    lblHistory: document.getElementById('lblHistory'),
+    historyWrap: document.getElementById('historyWrap'),
+    tipBox: document.getElementById('tipBox'),
+    rulesModal: document.getElementById('rulesModal'),
+    rulesTitle: document.getElementById('rulesTitle'),
+    rulesIntro: document.getElementById('rulesIntro'),
+    rulesGrid: document.getElementById('rulesGrid'),
+    rulesSpecialTitle: document.getElementById('rulesSpecialTitle'),
+    rulesSpecialList: document.getElementById('rulesSpecialList'),
+    btnCloseRules: document.getElementById('btnCloseRules'),
+    gameOverModal: document.getElementById('gameOverModal'),
+    goIcon: document.getElementById('goIcon'),
+    goTitle: document.getElementById('goTitle'),
+    goMessage: document.getElementById('goMessage'),
+    btnGoClose: document.getElementById('btnGoClose'),
+    btnGoNew: document.getElementById('btnGoNew'),
+    toast: document.getElementById('toast')
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2200);
+  }
+
+  // ---------------- BOARD GEOMETRY ----------------
+  let geo = { w: 540, h: 612, padX: 40, padY: 42, cell: 57, dpr: 1 };
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(260, rect.width);
+    const h = Math.max(290, rect.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const padX = w * 0.085;
+    const padY = h * 0.11;
+    const cellX = (w - padX * 2) / 8;
+    const cellY = (h - padY * 2) / 9;
+    const cell = Math.min(cellX, cellY);
+    const actualPadX = (w - cell * 8) / 2;
+    const actualPadY = (h - cell * 9) / 2;
+
+    geo = { w, h, padX: actualPadX, padY: actualPadY, cell, dpr };
+    draw();
+  }
+
+  function boardToScreen(r, c) {
+    const sr = flipped ? 9 - r : r;
+    const sc = flipped ? 8 - c : c;
+    return {
+      x: geo.padX + sc * geo.cell,
+      y: geo.padY + sr * geo.cell
+    };
+  }
+
+  function screenToBoard(x, y) {
+    const sc = Math.round((x - geo.padX) / geo.cell);
+    const sr = Math.round((y - geo.padY) / geo.cell);
+    if (sr < 0 || sr > 9 || sc < 0 || sc > 8) return null;
+    const r = flipped ? 9 - sr : sr;
+    const c = flipped ? 8 - sc : sc;
+    return { r, c };
+  }
+
+  // ---------------- XIANGQI RULES ENGINE ----------------
+  function cloneBoard(b) {
+    return b.map(row => row.slice());
+  }
+
+  function sideOf(p) { return p ? p[0] : null; }
+  function typeOf(p) { return p ? p[1] : null; }
+  function opp(s) { return s === 'r' ? 'b' : 'r'; }
+
+  function findKing(b, side) {
+    const target = side + 'K';
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (b[r][c] === target) return { r, c };
+      }
+    }
+    return null;
+  }
+
+  function inPalace(r, c, side) {
+    if (c < 3 || c > 5) return false;
+    return side === 'r' ? (r >= 7 && r <= 9) : (r >= 0 && r <= 2);
+  }
+
+  function inBounds(r, c) {
+    return r >= 0 && r <= 9 && c >= 0 && c <= 8;
+  }
+
+  function kingsFacing(b) {
+    const rk = findKing(b, 'r');
+    const bk = findKing(b, 'b');
+    if (!rk || !bk || rk.c !== bk.c) return false;
+    const c = rk.c;
+    for (let r = bk.r + 1; r < rk.r; r++) {
+      if (b[r][c]) return false;
+    }
+    return true;
+  }
+
+  // Pseudo-legal moves from (r, c)
+  function genPseudoMoves(b, r, c) {
+    const p = b[r][c];
+    if (!p) return [];
+    const s = p[0];
+    const t = p[1];
+    const moves = [];
+
+    const tryAdd = (tr, tc) => {
+      if (!inBounds(tr, tc)) return;
+      const target = b[tr][tc];
+      if (!target || target[0] !== s) moves.push({ r: tr, c: tc });
+    };
+
+    if (t === 'K') {
+      const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (inPalace(nr, nc, s)) tryAdd(nr, nc);
+      }
+      // Flying general capture
+      const ek = findKing(b, opp(s));
+      if (ek && ek.c === c) {
+        let clear = true;
+        const rmin = Math.min(r, ek.r), rmax = Math.max(r, ek.r);
+        for (let rr = rmin + 1; rr < rmax; rr++) {
+          if (b[rr][c]) { clear = false; break; }
+        }
+        if (clear) moves.push({ r: ek.r, c: ek.c });
+      }
+    } else if (t === 'A') {
+      const dirs = [[-1,-1],[-1,1],[1,-1],[1,1]];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (inPalace(nr, nc, s)) tryAdd(nr, nc);
+      }
+    } else if (t === 'E') {
+      const dirs = [[-2,-2],[-2,2],[2,-2],[2,2]];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (!inBounds(nr, nc)) continue;
+        // Cannot cross river
+        if (s === 'r' && nr < 5) continue;
+        if (s === 'b' && nr > 4) continue;
+        // Check eye
+        if (b[r + dr/2][c + dc/2]) continue;
+        tryAdd(nr, nc);
+      }
+    } else if (t === 'H') {
+      const jumps = [
+        [-2,-1, -1,0], [-2,1, -1,0],
+        [ 2,-1,  1,0], [ 2,1,  1,0],
+        [-1,-2,  0,-1], [1,-2, 0,-1],
+        [-1, 2,  0, 1], [1, 2, 0, 1]
+      ];
+      for (const [dr, dc, lr, lc] of jumps) {
+        const nr = r + dr, nc = c + dc;
+        if (!inBounds(nr, nc)) continue;
+        if (b[r + lr][c + lc]) continue; // Blocked leg
+        tryAdd(nr, nc);
+      }
+    } else if (t === 'R') {
+      const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+      for (const [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          const target = b[nr][nc];
+          if (!target) {
+            moves.push({ r: nr, c: nc });
+          } else {
+            if (target[0] !== s) moves.push({ r: nr, c: nc });
+            break;
+          }
+          nr += dr; nc += dc;
+        }
+      }
+    } else if (t === 'C') {
+      const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+      for (const [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        let jumped = false;
+        while (inBounds(nr, nc)) {
+          const target = b[nr][nc];
+          if (!jumped) {
+            if (!target) {
+              moves.push({ r: nr, c: nc });
+            } else {
+              jumped = true;
+            }
+          } else if (target) {
+            if (target[0] !== s) moves.push({ r: nr, c: nc });
+            break;
+          }
+          nr += dr; nc += dc;
+        }
+      }
+    } else if (t === 'P') {
+      const fwd = s === 'r' ? -1 : 1;
+      tryAdd(r + fwd, c);
+      const crossed = s === 'r' ? (r <= 4) : (r >= 5);
+      if (crossed) {
+        tryAdd(r, c - 1);
+        tryAdd(r, c + 1);
+      }
+    }
+    return moves;
+  }
+
+  function isSquareAttacked(b, tr, tc, bySide) {
+    // Check direct attacks (faster than full move gen)
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = b[r][c];
+        if (!p || p[0] !== bySide) continue;
+        const t = p[1];
+        if (t === 'R') {
+          if (r === tr || c === tc) {
+            if (countBetween(b, r, c, tr, tc) === 0) return true;
+          }
+        } else if (t === 'C') {
+          if (r === tr || c === tc) {
+            if (countBetween(b, r, c, tr, tc) === 1) return true;
+          }
+        } else if (t === 'H') {
+          const dr = tr - r, dc = tc - c;
+          if ((Math.abs(dr) === 2 && Math.abs(dc) === 1) || (Math.abs(dr) === 1 && Math.abs(dc) === 2)) {
+            const lr = Math.abs(dr) === 2 ? r + dr / 2 : r;
+            const lc = Math.abs(dc) === 2 ? c + dc / 2 : c;
+            if (!b[lr][lc]) return true;
+          }
+        } else if (t === 'P') {
+          const fwd = bySide === 'r' ? -1 : 1;
+          if (r + fwd === tr && c === tc) return true;
+          const crossed = bySide === 'r' ? (r <= 4) : (r >= 5);
+          if (crossed && r === tr && Math.abs(c - tc) === 1) return true;
+        } else if (t === 'K') {
+          if (c === tc && countBetween(b, r, c, tr, tc) === 0) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function countBetween(b, r1, c1, r2, c2) {
+    let cnt = 0;
+    if (r1 === r2) {
+      const a = Math.min(c1, c2), z = Math.max(c1, c2);
+      for (let c = a + 1; c < z; c++) if (b[r1][c]) cnt++;
+    } else if (c1 === c2) {
+      const a = Math.min(r1, r2), z = Math.max(r1, r2);
+      for (let r = a + 1; r < z; r++) if (b[r][c1]) cnt++;
+    }
+    return cnt;
+  }
+
+  function isInCheck(b, side) {
+    const k = findKing(b, side);
+    if (!k) return true;
+    return isSquareAttacked(b, k.r, k.c, opp(side));
+  }
+
+  function getLegalMovesForSquare(b, r, c) {
+    const p = b[r][c];
+    if (!p) return [];
+    const s = p[0];
+    const pseudo = genPseudoMoves(b, r, c);
+    const legal = [];
+    for (const m of pseudo) {
+      const cap = b[m.r][m.c];
+      b[m.r][m.c] = p;
+      b[r][c] = null;
+      const illegal = kingsFacing(b) || isInCheck(b, s);
+      b[r][c] = p;
+      b[m.r][m.c] = cap;
+      if (!illegal) legal.push(m);
+    }
+    return legal;
+  }
+
+  function getAllLegalMoves(b, side) {
+    const list = [];
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = b[r][c];
+        if (!p || p[0] !== side) continue;
+        const ms = getLegalMovesForSquare(b, r, c);
+        for (const m of ms) {
+          list.push({ fr: r, fc: c, tr: m.r, tc: m.c, piece: p, captured: b[m.r][m.c] });
+        }
+      }
+    }
+    return list;
+  }
+
+  // ---------------- MOVE NOTATION ----------------
+  const ZH_FILES_RED = ['九','八','七','六','五','四','三','二','一'];
+  function formatMoveNotation(move, locale) {
+    const s = move.piece[0];
+    const t = move.piece[1];
+    const pname = I18N[locale].pieceName[s][t];
+    if (locale === 'zh') {
+      const fromF = s === 'r' ? ZH_FILES_RED[move.fc] : String(move.fc + 1);
+      const toF = s === 'r' ? ZH_FILES_RED[move.tc] : String(move.tc + 1);
+      const dr = move.tr - move.fr;
+      if (dr === 0) return `${pname}${fromF}平${toF}`;
+      const forward = s === 'r' ? dr < 0 : dr > 0;
+      const action = forward ? '進' : '退';
+      const isLinear = (t === 'R' || t === 'C' || t === 'P' || t === 'K');
+      const dist = isLinear
+        ? (s === 'r' ? ['','一','二','三','四','五','六','七','八','九'][Math.abs(dr)] : String(Math.abs(dr)))
+        : toF;
+      return `${pname}${fromF}${action}${dist}`;
+    } else {
+      const fCol = s === 'r' ? (9 - move.fc) : (move.fc + 1);
+      const tCol = s === 'r' ? (9 - move.tc) : (move.tc + 1);
+      const dr = move.tr - move.fr;
+      const capMark = move.captured ? '×' : '';
+      if (dr === 0) return `${pname} ${fCol}=${tCol}${capMark}`;
+      const forward = s === 'r' ? dr < 0 : dr > 0;
+      const arrow = forward ? '+' : '−';
+      const isLinear = (t === 'R' || t === 'C' || t === 'P' || t === 'K');
+      return `${pname} ${fCol}${arrow}${isLinear ? Math.abs(dr) : tCol}${capMark}`;
+    }
+  }
+
+  // ---------------- AI ENGINE (Alpha-Beta + PST + MVV-LVA) ----------------
+  function evaluateBoard(b) {
+    let score = 0; // positive = Red better, negative = Black better
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = b[r][c];
+        if (!p) continue;
+        const s = p[0];
+        const t = p[1];
+        const base = PIECE_VALUE[t];
+        const pstRow = s === 'r' ? r : 9 - r;
+        const pos = PST[t][pstRow][c];
+        if (s === 'r') score += base + pos;
+        else score -= base + pos;
+      }
+    }
+    return score;
+  }
+
+  function orderMoves(moves) {
+    return moves.sort((a, b) => {
+      const sa = a.captured ? (PIECE_VALUE[a.captured[1]] * 10 - PIECE_VALUE[a.piece[1]]) : 0;
+      const sb = b.captured ? (PIECE_VALUE[b.captured[1]] * 10 - PIECE_VALUE[b.piece[1]]) : 0;
+      return sb - sa;
+    });
+  }
+
+  function negamax(b, depth, alpha, beta, side) {
+    if (depth === 0) {
+      const ev = evaluateBoard(b);
+      return side === 'r' ? ev : -ev;
+    }
+
+    const moves = getAllLegalMoves(b, side);
+    if (moves.length === 0) {
+      // Checkmate or stalemate is a loss in Xiangqi
+      return -90000 - depth * 100;
+    }
+
+    orderMoves(moves);
+    let best = -Infinity;
+
+    for (const m of moves) {
+      const cap = b[m.tr][m.tc];
+      b[m.tr][m.tc] = m.piece;
+      b[m.fr][m.fc] = null;
+
+      let val = -negamax(b, depth - 1, -beta, -alpha, opp(side));
+
+      b[m.fr][m.fc] = m.piece;
+      b[m.tr][m.tc] = cap;
+
+      if (val > best) best = val;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+
+  function chooseBestMove(side, level) {
+    const b = cloneBoard(board);
+    const moves = getAllLegalMoves(b, side);
+    if (moves.length === 0) return null;
+    if (moves.length === 1) return moves[0];
+
+    orderMoves(moves);
+
+    // Level 1: shallow depth + controlled noise
+    // Level 2: depth 2 with good ordering
+    // Level 3: depth 3 solid tactical search
+    const depth = level === 1 ? 1 : level === 2 ? 2 : 3;
+    const jitter = level === 1 ? 95 : level === 2 ? 12 : 0;
+
+    let bestScore = -Infinity;
+    let bestMoves = [];
+    let alpha = -Infinity;
+    const beta = Infinity;
+
+    for (const m of moves) {
+      const cap = b[m.tr][m.tc];
+      b[m.tr][m.tc] = m.piece;
+      b[m.fr][m.fc] = null;
+
+      let val = -negamax(b, depth - 1, -beta, -alpha, opp(side));
+      if (jitter > 0) val += (Math.random() * 2 - 1) * jitter;
+
+      b[m.fr][m.fc] = m.piece;
+      b[m.tr][m.tc] = cap;
+
+      if (val > bestScore + 1e-6) {
+        bestScore = val;
+        bestMoves = [m];
+      } else if (Math.abs(val - bestScore) <= 1e-6) {
+        bestMoves.push(m);
+      }
+      if (level >= 2 && val > alpha) alpha = val;
+    }
+
+    return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+  }
+
+  // ---------------- DRAWING ----------------
+  function drawWoodTexture(x, y, w, h) {
+    const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+    grad.addColorStop(0, '#f0d7a6');
+    grad.addColorStop(0.35, '#e8c88d');
+    grad.addColorStop(0.68, '#edd099');
+    grad.addColorStop(1, '#dfc084');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, w, h);
+
+    // Subtle wood grain lines
+    ctx.save();
+    ctx.strokeStyle = 'rgba(130, 86, 36, 0.055)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 34; i++) {
+      const yy = (h / 34) * i;
+      ctx.beginPath();
+      ctx.moveTo(0, yy);
+      ctx.bezierCurveTo(
+        w * 0.3, yy + Math.sin(i * 0.9) * 5,
+        w * 0.7, yy - Math.cos(i * 0.7) * 5,
+        w, yy + Math.sin(i * 0.5) * 3
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawCornerMark(x, y, cell, left, right) {
+    const d = cell * 0.105;
+    const l = cell * 0.19;
+    ctx.beginPath();
+    if (left) {
+      ctx.moveTo(x - d - l, y - d); ctx.lineTo(x - d, y - d); ctx.lineTo(x - d, y - d - l);
+      ctx.moveTo(x - d - l, y + d); ctx.lineTo(x - d, y + d); ctx.lineTo(x - d, y + d + l);
+    }
+    if (right) {
+      ctx.moveTo(x + d + l, y - d); ctx.lineTo(x + d, y - d); ctx.lineTo(x + d, y - d - l);
+      ctx.moveTo(x + d + l, y + d); ctx.lineTo(x + d, y + d); ctx.lineTo(x + d, y + d + l);
+    }
+    ctx.stroke();
+  }
+
+  function drawBoardLines() {
+    const { w, h, padX, padY, cell } = geo;
+    const bw = cell * 8;
+    const bh = cell * 9;
+
+    // Outer double border
+    ctx.strokeStyle = '#4b311d';
+    ctx.lineWidth = Math.max(2.2, cell * 0.048);
+    ctx.strokeRect(padX - cell * 0.14, padY - cell * 0.14, bw + cell * 0.28, bh + cell * 0.28);
+
+    ctx.lineWidth = Math.max(1.2, cell * 0.025);
+    ctx.strokeRect(padX, padY, bw, bh);
+
+    // Horizontal lines
+    for (let r = 1; r <= 8; r++) {
+      const y = padY + r * cell;
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(padX + bw, y);
+      ctx.stroke();
+    }
+
+    // Vertical lines (split at river for inner files)
+    for (let c = 1; c <= 7; c++) {
+      const x = padX + c * cell;
+      ctx.beginPath();
+      ctx.moveTo(x, padY);
+      ctx.lineTo(x, padY + cell * 4);
+      ctx.moveTo(x, padY + cell * 5);
+      ctx.lineTo(x, padY + bh);
+      ctx.stroke();
+    }
+
+    // Palaces
+    ctx.beginPath();
+    // Top palace
+    ctx.moveTo(padX + 3 * cell, padY);
+    ctx.lineTo(padX + 5 * cell, padY + 2 * cell);
+    ctx.moveTo(padX + 5 * cell, padY);
+    ctx.lineTo(padX + 3 * cell, padY + 2 * cell);
+    // Bottom palace
+    ctx.moveTo(padX + 3 * cell, padY + 7 * cell);
+    ctx.lineTo(padX + 5 * cell, padY + 9 * cell);
+    ctx.moveTo(padX + 5 * cell, padY + 7 * cell);
+    ctx.lineTo(padX + 3 * cell, padY + 9 * cell);
+    ctx.stroke();
+
+    // Cannon & Soldier marks
+    ctx.lineWidth = Math.max(1.1, cell * 0.022);
+    const marks = [
+      [2,1],[2,7],[7,1],[7,7],
+      [3,0],[3,2],[3,4],[3,6],[3,8],
+      [6,0],[6,2],[6,4],[6,6],[6,8]
+    ];
+    for (const [r, c] of marks) {
+      const x = padX + c * cell;
+      const y = padY + r * cell;
+      drawCornerMark(x, y, cell, c > 0, c < 8);
+    }
+
+    // River text
+    const t = I18N[lang];
+    const riverY = padY + 4.5 * cell;
+    ctx.save();
+    ctx.fillStyle = 'rgba(75, 49, 29, 0.78)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (lang === 'zh') {
+      ctx.font = `700 ${Math.round(cell * 0.46)}px "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", serif`;
+      ctx.fillText(t.riverLeft, padX + 2 * cell, riverY);
+      ctx.fillText(t.riverRight, padX + 6 * cell, riverY);
+    } else {
+      ctx.font = `700 ${Math.round(cell * 0.30)}px "Inter", system-ui, sans-serif`;
+      ctx.fillText(t.riverLeft.toUpperCase(), padX + 2 * cell, riverY);
+      ctx.fillText(t.riverRight.toUpperCase(), padX + 6 * cell, riverY);
+    }
+    ctx.restore();
+
+    // Coordinate labels on top and bottom edge
+    ctx.save();
+    ctx.fillStyle = 'rgba(75, 49, 29, 0.56)';
+    ctx.font = `700 ${Math.round(cell * 0.21)}px "Inter", system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let sc = 0; sc < 9; sc++) {
+      const c = flipped ? 8 - sc : sc;
+      const x = padX + sc * cell;
+      const topLabel = flipped ? String(9 - c) : String(c + 1);
+      const botLabel = flipped ? String(c + 1) : String(9 - c);
+      ctx.fillText(topLabel, x, padY - cell * 0.62);
+      ctx.fillText(botLabel, x, padY + bh + cell * 0.62);
+    }
+    ctx.restore();
+  }
+
+  function drawSquareHighlight(r, c, color, lineWidth = 2.6, dashed = false) {
+    const { x, y } = boardToScreen(r, c);
+    const rad = geo.cell * 0.47;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    if (dashed) ctx.setLineDash([5, 4]);
+    const len = rad * 0.55;
+    ctx.beginPath();
+    // 4 corner brackets
+    ctx.moveTo(x - rad, y - rad + len); ctx.lineTo(x - rad, y - rad); ctx.lineTo(x - rad + len, y - rad);
+    ctx.moveTo(x + rad - len, y - rad); ctx.lineTo(x + rad, y - rad); ctx.lineTo(x + rad, y - rad + len);
+    ctx.moveTo(x - rad, y + rad - len); ctx.lineTo(x - rad, y + rad); ctx.lineTo(x - rad + len, y + rad);
+    ctx.moveTo(x + rad - len, y + rad); ctx.lineTo(x + rad, y + rad); ctx.lineTo(x + rad, y + rad - len);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawHintArrow(move) {
+    const p1 = boardToScreen(move.fr, move.fc);
+    const p2 = boardToScreen(move.tr, move.tc);
+    drawSquareHighlight(move.fr, move.fc, '#0f766e', 3, true);
+    drawSquareHighlight(move.tr, move.tc, '#0f766e', 3, false);
+
+    ctx.save();
+    const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+    const shorten = geo.cell * 0.24;
+    const x1 = p1.x + Math.cos(angle) * shorten;
+    const y1 = p1.y + Math.sin(angle) * shorten;
+    const x2 = p2.x - Math.cos(angle) * shorten;
+    const y2 = p2.y - Math.sin(angle) * shorten;
+
+    ctx.strokeStyle = 'rgba(13, 148, 136, 0.85)';
+    ctx.lineWidth = Math.max(4, geo.cell * 0.08);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // Arrowhead
+    const headLen = geo.cell * 0.24;
+    ctx.fillStyle = 'rgba(13, 148, 136, 0.95)';
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - headLen * Math.cos(angle - 0.52), y2 - headLen * Math.sin(angle - 0.52));
+    ctx.lineTo(x2 - headLen * Math.cos(angle + 0.52), y2 - headLen * Math.sin(angle + 0.52));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPieceAt(x, y, piece, isSelected = false, isInCheckKing = false) {
+    const rad = geo.cell * 0.435;
+    const s = piece[0];
+    const t = piece[1];
+    const mainColor = s === 'r' ? '#a61c1c' : '#1f2429';
+
+    ctx.save();
+    if (isSelected) {
+      y -= rad * 0.1;
+    }
+
+    // Check pulse glow
+    if (isInCheckKing) {
+      ctx.beginPath();
+      ctx.arc(x, y, rad * 1.18, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.28)';
+      ctx.fill();
+    }
+
+    // Ground shadow
+    ctx.beginPath();
+    ctx.arc(x + 1.5, y + (isSelected ? 7 : 3.2), rad, 0, Math.PI * 2);
+    ctx.fillStyle = isSelected ? 'rgba(30, 18, 8, 0.34)' : 'rgba(30, 18, 8, 0.26)';
+    ctx.fill();
+
+    // Piece base side thickness
+    ctx.beginPath();
+    ctx.arc(x, y + 1.8, rad, 0, Math.PI * 2);
+    ctx.fillStyle = '#a77e4b';
+    ctx.fill();
+
+    // Piece face gradient
+    const g = ctx.createRadialGradient(x - rad * 0.28, y - rad * 0.32, rad * 0.1, x, y, rad);
+    g.addColorStop(0, '#fff7e6');
+    g.addColorStop(0.7, '#eed5a7');
+    g.addColorStop(1, '#d1ad73');
+    ctx.beginPath();
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // Outer ring
+    ctx.lineWidth = Math.max(1.5, rad * 0.075);
+    ctx.strokeStyle = isSelected ? '#0f766e' : mainColor;
+    ctx.stroke();
+
+    // Inner engraved ring
+    ctx.beginPath();
+    ctx.arc(x, y, rad * 0.82, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(1, rad * 0.045);
+    ctx.strokeStyle = s === 'r' ? 'rgba(166, 28, 28, 0.65)' : 'rgba(31, 36, 41, 0.58)';
+    ctx.stroke();
+
+    // Label(s)
+    ctx.fillStyle = mainColor;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const zhChar = I18N.zh.pieceName[s][t];
+    const enShort = I18N.en.pieceShort[s][t];
+
+    if (pieceStyle === 'zh') {
+      ctx.font = `700 ${Math.round(rad * 1.12)}px "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", serif`;
+      ctx.fillText(zhChar, x, y + rad * 0.06);
+    } else if (pieceStyle === 'en') {
+      ctx.font = `800 ${Math.round(rad * 0.96)}px "Inter", system-ui, sans-serif`;
+      ctx.fillText(enShort, x, y + rad * 0.04);
+    } else {
+      // Bilingual
+      ctx.font = `700 ${Math.round(rad * 0.78)}px "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", serif`;
+      ctx.fillText(zhChar, x, y - rad * 0.14);
+      ctx.font = `800 ${Math.round(rad * 0.42)}px "Inter", system-ui, sans-serif`;
+      ctx.fillText(enShort, x, y + rad * 0.44);
+    }
+
+    ctx.restore();
+  }
+
+  function draw() {
+    drawWoodTexture(0, 0, geo.w, geo.h);
+    drawBoardLines();
+
+    // Last move highlight
+    if (lastMove) {
+      drawSquareHighlight(lastMove.fr, lastMove.fc, 'rgba(180, 120, 20, 0.78)', 2.4);
+      drawSquareHighlight(lastMove.tr, lastMove.tc, 'rgba(180, 120, 20, 0.95)', 2.8);
+    }
+
+    // Hint arrow
+    if (hintMove) {
+      drawHintArrow(hintMove);
+    }
+
+    // Selected square highlight
+    if (selected) {
+      drawSquareHighlight(selected.r, selected.c, '#0f766e', 3);
+    }
+
+    const checkedRed = isInCheck(board, 'r');
+    const checkedBlack = isInCheck(board, 'b');
+
+    // Draw pieces (skip animated destination piece while animating)
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = board[r][c];
+        if (!p) continue;
+        if (anim && anim.tr === r && anim.tc === c) continue;
+        const { x, y } = boardToScreen(r, c);
+        const isSel = selected && selected.r === r && selected.c === c;
+        const isChk = (p === 'rK' && checkedRed) || (p === 'bK' && checkedBlack);
+        drawPieceAt(x, y, p, isSel, isChk);
+      }
+    }
+
+    // Draw animated moving piece on top
+    if (anim) {
+      const now = performance.now();
+      const t = Math.min(1, (now - anim.start) / anim.dur);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const p1 = boardToScreen(anim.fr, anim.fc);
+      const p2 = boardToScreen(anim.tr, anim.tc);
+      drawPieceAt(p1.x + (p2.x - p1.x) * ease, p1.y + (p2.y - p1.y) * ease, anim.piece, false, false);
+    }
+
+    // Draw valid move indicators
+    for (const m of validMoves) {
+      const { x, y } = boardToScreen(m.r, m.c);
+      const isCapture = Boolean(board[m.r][m.c]);
+      ctx.save();
+      if (isCapture) {
+        ctx.beginPath();
+        ctx.arc(x, y, geo.cell * 0.45, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.88)';
+        ctx.lineWidth = Math.max(3, geo.cell * 0.065);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(x, y, geo.cell * 0.145, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 118, 110, 0.82)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 253, 248, 0.8)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function startMoveAnimation(fr, fc, tr, tc, piece) {
+    if (rafId) cancelAnimationFrame(rafId);
+    anim = { fr, fc, tr, tc, piece, start: performance.now(), dur: 170 };
+    const step = () => {
+      draw();
+      if (anim && performance.now() - anim.start < anim.dur) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        anim = null;
+        rafId = null;
+        draw();
+      }
+    };
+    rafId = requestAnimationFrame(step);
+  }
+
+  // ---------------- GAME LOGIC ----------------
+  function initBoard() {
+    board = cloneBoard(INITIAL_LAYOUT);
+    turn = 'r';
+    selected = null;
+    validMoves = [];
+    lastMove = null;
+    hintMove = null;
+    history = [];
+    capturedByRed = [];
+    capturedByBlack = [];
+    gameOver = false;
+    gameResult = null;
+    aiThinking = false;
+    anim = null;
+    clearTimeout(aiTimer);
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  }
+
+  function startNewGame(showMsg = true) {
+    initBoard();
+    flipped = (playerSide === 'b');
+    els.gameOverModal.classList.remove('open');
+    updateUI();
+    draw();
+    if (showMsg) showToast(I18N[lang].newGameStarted);
+    if (playerSide === 'b') {
+      scheduleAI();
+    }
+  }
+
+  function applyMove(move, byAI = false) {
+    const piece = board[move.fr][move.fc];
+    const captured = board[move.tr][move.tc];
+    const prevLast = lastMove ? { ...lastMove } : null;
+
+    const noteZh = formatMoveNotation({ ...move, piece, captured }, 'zh');
+    const noteEn = formatMoveNotation({ ...move, piece, captured }, 'en');
+
+    board[move.tr][move.tc] = piece;
+    board[move.fr][move.fc] = null;
+
+    if (captured) {
+      if (piece[0] === 'r') capturedByRed.push(captured);
+      else capturedByBlack.push(captured);
+    }
+
+    history.push({
+      fr: move.fr, fc: move.fc, tr: move.tr, tc: move.tc,
+      piece, captured, prevLastMove: prevLast, noteZh, noteEn
+    });
+
+    lastMove = { fr: move.fr, fc: move.fc, tr: move.tr, tc: move.tc };
+    selected = null;
+    validMoves = [];
+    hintMove = null;
+    turn = opp(turn);
+
+    startMoveAnimation(move.fr, move.fc, move.tr, move.tc, piece);
+
+    // Check game end or check
+    const nextMoves = getAllLegalMoves(board, turn);
+    const inChk = isInCheck(board, turn);
+
+    if (nextMoves.length === 0) {
+      gameOver = true;
+      const winner = opp(turn);
+      gameResult = { winner, reason: inChk ? 'checkmate' : 'stalemate' };
+      playSound(winner === playerSide ? 'win' : 'lose');
+      updateUI();
+      setTimeout(() => showGameOverModal(), 280);
+      return;
+    }
+
+    if (inChk) {
+      playSound('check');
+    } else {
+      playSound(captured ? 'capture' : 'move');
+    }
+
+    updateUI();
+
+    if (!byAI && turn !== playerSide && !gameOver) {
+      scheduleAI();
+    }
+  }
+
+  function scheduleAI() {
+    aiThinking = true;
+    updateUI();
+    clearTimeout(aiTimer);
+    aiTimer = setTimeout(() => {
+      if (gameOver || turn === playerSide) {
+        aiThinking = false;
+        updateUI();
+        return;
+      }
+      const m = chooseBestMove(turn, difficulty);
+      aiThinking = false;
+      if (m) {
+        applyMove(m, true);
+      } else {
+        updateUI();
+      }
+    }, 180);
+  }
+
+  function undoMove() {
+    if (history.length === 0) {
+      showToast(I18N[lang].cannotUndo);
+      return;
+    }
+    clearTimeout(aiTimer);
+    aiThinking = false;
+    els.gameOverModal.classList.remove('open');
+    gameOver = false;
+    gameResult = null;
+    selected = null;
+    validMoves = [];
+    hintMove = null;
+
+    // Undo 2 plies if possible so it returns to player's turn
+    const steps = (turn === playerSide && history.length >= 2) ? 2 : 1;
+    for (let i = 0; i < steps && history.length > 0; i++) {
+      const h = history.pop();
+      board[h.fr][h.fc] = h.piece;
+      board[h.tr][h.tc] = h.captured;
+      if (h.captured) {
+        if (h.piece[0] === 'r') capturedByRed.pop();
+        else capturedByBlack.pop();
+      }
+      lastMove = h.prevLastMove;
+      turn = opp(turn);
+    }
+
+    // If after undoing 1 ply it's AI's turn (e.g. player plays Black and undid opening), let player retry or stay paused cleanly
+    updateUI();
+    draw();
+    showToast(I18N[lang].undid);
+  }
+
+  function requestHint() {
+    if (gameOver) { showToast(I18N[lang].gameOverHint); return; }
+    if (aiThinking) { showToast(I18N[lang].hintBusy); return; }
+    const best = chooseBestMove(turn, Math.max(2, difficulty));
+    if (best) {
+      hintMove = { fr: best.fr, fc: best.fc, tr: best.tr, tc: best.tc };
+      selected = { r: best.fr, c: best.fc };
+      validMoves = getLegalMovesForSquare(board, best.fr, best.fc);
+      draw();
+      showToast(I18N[lang].hintShown);
+    }
+  }
+
+  function handleCanvasClick(evt) {
+    ensureAudio();
+    if (gameOver || aiThinking || anim) return;
+    if (turn !== playerSide) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+    const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+    const pos = screenToBoard(clientX - rect.left, clientY - rect.top);
+    if (!pos) return;
+
+    const clickedPiece = board[pos.r][pos.c];
+
+    // If clicking a valid move destination
+    if (selected && validMoves.some(m => m.r === pos.r && m.c === pos.c)) {
+      applyMove({ fr: selected.r, fc: selected.c, tr: pos.r, tc: pos.c }, false);
+      return;
+    }
+
+    // Selecting own piece
+    if (clickedPiece && clickedPiece[0] === turn) {
+      if (selected && selected.r === pos.r && selected.c === pos.c) {
+        selected = null;
+        validMoves = [];
+      } else {
+        selected = pos;
+        validMoves = getLegalMovesForSquare(board, pos.r, pos.c);
+      }
+      hintMove = null;
+      draw();
+      return;
+    }
+
+    // Clicking elsewhere clears selection
+    if (selected) {
+      selected = null;
+      validMoves = [];
+      draw();
+    }
+  }
+
+  // ---------------- UI UPDATES ----------------
+  function renderCaptured(container, arr) {
+    container.innerHTML = '';
+    if (arr.length === 0) {
+      const span = document.createElement('span');
+      span.className = 'empty-note';
+      span.textContent = I18N[lang].noneYet;
+      container.appendChild(span);
+      return;
+    }
+    const sorted = [...arr].sort((a, b) => PIECE_VALUE[b[1]] - PIECE_VALUE[a[1]]);
+    for (const p of sorted) {
+      const chip = document.createElement('span');
+      const s = p[0], t = p[1];
+      chip.className = `cap-chip ${s === 'r' ? 'red' : 'black'} ${pieceStyle === 'en' ? 'en' : ''}`;
+      chip.textContent = pieceStyle === 'en' ? I18N.en.pieceShort[s][t] : I18N.zh.pieceName[s][t];
+      chip.title = I18N[lang].pieceName[s][t];
+      container.appendChild(chip);
+    }
+  }
+
+  function renderHistory() {
+    const wrap = els.historyWrap;
+    wrap.innerHTML = '';
+    if (history.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-note';
+      empty.style.padding = '8px';
+      empty.textContent = I18N[lang].noMoves;
+      wrap.appendChild(empty);
+      return;
+    }
+    for (let i = 0; i < history.length; i += 2) {
+      const row = document.createElement('div');
+      row.className = 'history-row';
+
+      const num = document.createElement('span');
+      num.className = 'history-num';
+      num.textContent = `${Math.floor(i / 2) + 1}.`;
+      row.appendChild(num);
+
+      const m1 = history[i];
+      const s1 = document.createElement('span');
+      s1.className = 'move-tag red';
+      s1.textContent = lang === 'zh' ? m1.noteZh : m1.noteEn;
+      row.appendChild(s1);
+
+      const m2 = history[i + 1];
+      const s2 = document.createElement('span');
+      s2.className = 'move-tag black';
+      s2.textContent = m2 ? (lang === 'zh' ? m2.noteZh : m2.noteEn) : '';
+      row.appendChild(s2);
+
+      wrap.appendChild(row);
+    }
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  function renderRulesModal() {
+    const t = I18N[lang];
+    els.rulesTitle.textContent = t.rulesTitle;
+    els.rulesIntro.textContent = t.rulesIntro;
+    els.rulesGrid.innerHTML = '';
+    t.rulesPieces.forEach((rp, idx) => {
+      const card = document.createElement('div');
+      card.className = 'rule-card';
+      const icon = document.createElement('div');
+      icon.className = `rule-piece ${idx % 2 === 1 ? 'black' : ''}`;
+      icon.textContent = rp.g;
+      const body = document.createElement('div');
+      body.className = 'rule-body';
+      const h3 = document.createElement('h3');
+      h3.textContent = rp.name;
+      const p = document.createElement('p');
+      p.textContent = rp.desc;
+      body.appendChild(h3);
+      body.appendChild(p);
+      card.appendChild(icon);
+      card.appendChild(body);
+      els.rulesGrid.appendChild(card);
+    });
+    els.rulesSpecialTitle.textContent = t.rulesSpecialTitle;
+    els.rulesSpecialList.innerHTML = '';
+    t.rulesSpecial.forEach(item => {
+      const li = document.createElement('li');
+      li.textContent = item;
+      els.rulesSpecialList.appendChild(li);
+    });
+  }
+
+  function showGameOverModal() {
+    if (!gameResult) return;
+    const t = I18N[lang];
+    const youWon = gameResult.winner === playerSide;
+    els.goIcon.textContent = youWon ? '🏆' : '🤝';
+    els.goTitle.textContent = youWon ? t.youWinTitle : t.youLoseTitle;
+    if (gameResult.reason === 'checkmate') {
+      els.goMessage.textContent = gameResult.winner === 'r' ? t.checkmateRedWin : t.checkmateBlackWin;
+    } else {
+      els.goMessage.textContent = gameResult.winner === 'r' ? t.stalemateRedWin : t.stalemateBlackWin;
+    }
+    els.btnGoClose.textContent = t.reviewBoard;
+    els.btnGoNew.textContent = t.playAgain;
+    els.gameOverModal.classList.add('open');
+  }
+
+  function updateUI() {
+    const t = I18N[lang];
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+
+    els.brandBadge.textContent = lang === 'zh' ? '帥' : 'K';
+    els.appTitle.textContent = t.appTitle;
+    els.appSubtitle.textContent = t.appSubtitle;
+    els.lblRules.textContent = t.rulesBtn;
+    els.lblSound.textContent = soundEnabled ? t.soundOn : t.soundOff;
+    els.btnSound.firstChild.textContent = soundEnabled ? '🔊 ' : '🔇 ';
+
+    els.langZh.classList.toggle('active', lang === 'zh');
+    els.langEn.classList.toggle('active', lang === 'en');
+
+    els.lblNewGame.textContent = t.newGame;
+    els.lblUndo.textContent = t.undo;
+    els.lblHint.textContent = t.hint;
+    els.lblFlip.textContent = t.flip;
+    els.moveCountText.textContent = t.movesCount(history.length);
+
+    els.lblSettings.textContent = t.settings;
+    els.lblDifficulty.textContent = t.difficulty;
+    els.optEasy.textContent = t.easy;
+    els.optMedium.textContent = t.medium;
+    els.optHard.textContent = t.hard;
+    els.lblSide.textContent = t.side;
+    els.optRed.textContent = t.playRed;
+    els.optBlack.textContent = t.playBlack;
+    els.lblPieceStyle.textContent = t.pieceStyle;
+    els.psZh.textContent = t.psZh;
+    els.psBoth.textContent = t.psBoth;
+    els.psEn.textContent = t.psEn;
+
+    els.psZh.classList.toggle('active', pieceStyle === 'zh');
+    els.psBoth.classList.toggle('active', pieceStyle === 'both');
+    els.psEn.classList.toggle('active', pieceStyle === 'en');
+
+    els.lblCaptured.textContent = t.captured;
+    els.lblCapByRed.textContent = t.capByRed;
+    els.lblCapByBlack.textContent = t.capByBlack;
+    els.lblHistory.textContent = t.history;
+    els.tipBox.innerHTML = t.tipHtml;
+
+    // Turn & status
+    els.turnDot.className = `turn-dot ${turn === 'r' ? 'red' : 'black'}`;
+    els.turnText.textContent = turn === 'r' ? t.turnRed : t.turnBlack;
+
+    const pill = els.statusPill;
+    pill.className = 'status-pill';
+    if (gameOver && gameResult) {
+      const won = gameResult.winner === playerSide;
+      pill.classList.add(won ? 'win' : 'lose');
+      pill.textContent = gameResult.reason === 'checkmate'
+        ? (gameResult.winner === 'r' ? t.checkmateRedWin : t.checkmateBlackWin)
+        : (gameResult.winner === 'r' ? t.stalemateRedWin : t.stalemateBlackWin);
+    } else if (aiThinking) {
+      pill.classList.add('thinking');
+      pill.textContent = t.thinking;
+    } else if (isInCheck(board, turn)) {
+      pill.classList.add('check');
+      pill.textContent = t.check;
+    } else if (turn === playerSide) {
+      pill.textContent = t.yourTurn;
+    } else {
+      pill.textContent = t.ready;
+    }
+
+    els.btnUndo.disabled = history.length === 0;
+    els.btnHint.disabled = gameOver || aiThinking;
+
+    renderCaptured(els.capByRed, capturedByRed);
+    renderCaptured(els.capByBlack, capturedByBlack);
+
+    // Material balance (Red vs Black)
+    let rMat = 0, bMat = 0;
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = board[r][c];
+        if (!p || p[1] === 'K') continue;
+        if (p[0] === 'r') rMat += PIECE_VALUE[p[1]] / 100;
+        else bMat += PIECE_VALUE[p[1]] / 100;
+      }
+    }
+    const diff = Math.round((rMat - bMat) * 10) / 10;
+    els.materialScore.textContent = diff === 0 ? '= 0' : diff > 0 ? `${t.sideLabel.r} +${diff}` : `${t.sideLabel.b} +${Math.abs(diff)}`;
+
+    renderHistory();
+    renderRulesModal();
+  }
+
+  // ---------------- EVENTS ----------------
+  els.langZh.addEventListener('click', () => {
+    lang = 'zh';
+    savePref('lang', lang);
+    updateUI();
+    draw();
+  });
+
+  els.langEn.addEventListener('click', () => {
+    lang = 'en';
+    savePref('lang', lang);
+    updateUI();
+    draw();
+  });
+
+  document.querySelectorAll('[data-pstyle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      pieceStyle = btn.getAttribute('data-pstyle');
+      savePref('pstyle', pieceStyle);
+      updateUI();
+      draw();
+    });
+  });
+
+  els.btnSound.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    savePref('sound', soundEnabled ? '1' : '0');
+    updateUI();
+  });
+
+  els.btnNewGame.addEventListener('click', () => startNewGame(true));
+  els.btnGoNew.addEventListener('click', () => startNewGame(true));
+  els.btnGoClose.addEventListener('click', () => els.gameOverModal.classList.remove('open'));
+  els.btnUndo.addEventListener('click', undoMove);
+  els.btnHint.addEventListener('click', requestHint);
+  els.btnFlip.addEventListener('click', () => {
+    flipped = !flipped;
+    draw();
+  });
+
+  els.selectDifficulty.addEventListener('change', (e) => {
+    difficulty = Number(e.target.value);
+    savePref('diff', difficulty);
+  });
+
+  els.selectSide.addEventListener('change', (e) => {
+    playerSide = e.target.value;
+    savePref('side', playerSide);
+    startNewGame(true);
+  });
+
+  els.btnRules.addEventListener('click', () => {
+    renderRulesModal();
+    els.rulesModal.classList.add('open');
+  });
+
+  els.btnCloseRules.addEventListener('click', () => els.rulesModal.classList.remove('open'));
+  els.rulesModal.addEventListener('click', (e) => {
+    if (e.target === els.rulesModal) els.rulesModal.classList.remove('open');
+  });
+  els.gameOverModal.addEventListener('click', (e) => {
+    if (e.target === els.gameOverModal) els.gameOverModal.classList.remove('open');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      els.rulesModal.classList.remove('open');
+      els.gameOverModal.classList.remove('open');
+    }
+  });
+
+  canvas.addEventListener('click', handleCanvasClick);
+  window.addEventListener('resize', resizeCanvas);
+
+  // ---------------- BOOT ----------------
+  window.onload = () => {
+    const savedLang = loadPref('lang', 'zh');
+    lang = (savedLang === 'en' || savedLang === 'zh') ? savedLang : 'zh';
+    const savedPStyle = loadPref('pstyle', 'zh');
+    pieceStyle = ['zh', 'both', 'en'].includes(savedPStyle) ? savedPStyle : 'zh';
+    soundEnabled = loadPref('sound', '1') !== '0';
+    const savedDiff = Number(loadPref('diff', '2'));
+    difficulty = [1, 2, 3].includes(savedDiff) ? savedDiff : 2;
+    els.selectDifficulty.value = String(difficulty);
+    const savedSide = loadPref('side', 'r');
+    playerSide = (savedSide === 'b' || savedSide === 'r') ? savedSide : 'r';
+    els.selectSide.value = playerSide;
+
+    initBoard();
+    flipped = (playerSide === 'b');
+    updateUI();
+    resizeCanvas();
+    if (playerSide === 'b') {
+      scheduleAI();
+    }
+  };
+})();
+</script>
+</body>
+</html>
