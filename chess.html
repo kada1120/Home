@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>中國象棋練習 ·  Practice</title>
+<title>中國象棋練習 · Xiangqi Practice</title>
 <style>
   :root {
     --bg: #f3ecde;
@@ -781,7 +781,14 @@
     <aside class="sidebar">
       <div class="panel">
         <h2 class="panel-title"><span id="lblSettings">對局設定</span></h2>
-        <div class="control-grid">
+        <div class="field" style="margin-bottom: 10px;">
+          <label id="lblMode">對戰模式</label>
+          <div class="seg-buttons">
+            <button type="button" data-mode="ai" class="active" id="modeAi">對戰 AI</button>
+            <button type="button" data-mode="pvp" id="modePvp">雙人對練</button>
+          </div>
+        </div>
+        <div class="control-grid" id="aiControls">
           <div class="field">
             <label for="selectDifficulty" id="lblDifficulty">AI 難度</label>
             <select id="selectDifficulty">
@@ -874,7 +881,7 @@
   const I18N = {
     zh: {
       appTitle: '中國象棋練習',
-      appSubtitle: '與 AI 離線對弈 · 支援繁體中文與英文切換',
+      appSubtitle: '人機與雙人離線對弈 · 支援繁體中文與英文切換',
       rulesBtn: '規則簡介',
       soundOn: '音效',
       soundOff: '靜音',
@@ -883,6 +890,11 @@
       hint: '提示',
       flip: '翻轉',
       settings: '對局設定',
+      mode: '對戰模式',
+      modeAi: '對戰 AI',
+      modePvp: '雙人對練',
+      modeSwitchedAi: '已切換為：對戰 AI',
+      modeSwitchedPvp: '已切換為：雙人對練',
       difficulty: 'AI 難度',
       easy: '入門',
       medium: '進階',
@@ -905,6 +917,8 @@
       turnBlack: '黑方走棋',
       ready: '準備就緒',
       yourTurn: '輪到你',
+      redTurn: '紅方回合',
+      blackTurn: '黑方回合',
       thinking: 'AI 思考中…',
       check: '將軍！',
       checkmateRedWin: '將死！紅方獲勝',
@@ -913,6 +927,8 @@
       stalemateBlackWin: '困斃！黑方獲勝',
       youWinTitle: '恭喜你獲勝！',
       youLoseTitle: 'AI 獲勝，再接再厲！',
+      redWinTitle: '紅方獲勝！',
+      blackWinTitle: '黑方獲勝！',
       reviewBoard: '檢視棋盤',
       playAgain: '再來一局',
       cannotUndo: '目前沒有可悔的步數',
@@ -954,7 +970,7 @@
     },
     en: {
       appTitle: 'Xiangqi Practice',
-      appSubtitle: 'Play Chinese Chess vs AI · Bilingual ZH / EN',
+      appSubtitle: 'vs AI & 2-Player Local · Bilingual ZH / EN',
       rulesBtn: 'Rules',
       soundOn: 'Sound',
       soundOff: 'Muted',
@@ -963,6 +979,11 @@
       hint: 'Hint',
       flip: 'Flip',
       settings: 'Game Settings',
+      mode: 'Game Mode',
+      modeAi: 'vs AI',
+      modePvp: '2 Players',
+      modeSwitchedAi: 'Switched to: vs AI',
+      modeSwitchedPvp: 'Switched to: 2-Player Local',
       difficulty: 'AI Level',
       easy: 'Beginner',
       medium: 'Club',
@@ -985,6 +1006,8 @@
       turnBlack: 'Black to move',
       ready: 'Ready',
       yourTurn: 'Your turn',
+      redTurn: "Red's turn",
+      blackTurn: "Black's turn",
       thinking: 'AI thinking…',
       check: 'Check!',
       checkmateRedWin: 'Checkmate! Red wins',
@@ -993,6 +1016,8 @@
       stalemateBlackWin: 'Stalemate! Black wins',
       youWinTitle: 'Victory!',
       youLoseTitle: 'AI wins — try again!',
+      redWinTitle: 'Red Wins!',
+      blackWinTitle: 'Black Wins!',
       reviewBoard: 'Review Board',
       playAgain: 'Play Again',
       cannotUndo: 'Nothing to undo yet',
@@ -1157,6 +1182,7 @@
   let lang = 'zh';
   let pieceStyle = 'zh';
   let soundEnabled = true;
+  let gameMode = 'ai'; // 'ai' | 'pvp'
   let playerSide = 'r';
   let difficulty = 2;
   let flipped = false;
@@ -1301,6 +1327,10 @@
     lblFlip: document.getElementById('lblFlip'),
     moveCountText: document.getElementById('moveCountText'),
     lblSettings: document.getElementById('lblSettings'),
+    lblMode: document.getElementById('lblMode'),
+    modeAi: document.getElementById('modeAi'),
+    modePvp: document.getElementById('modePvp'),
+    aiControls: document.getElementById('aiControls'),
     lblDifficulty: document.getElementById('lblDifficulty'),
     selectDifficulty: document.getElementById('selectDifficulty'),
     optEasy: document.getElementById('optEasy'),
@@ -2129,12 +2159,12 @@
 
   function startNewGame(showMsg = true) {
     initBoard();
-    flipped = (playerSide === 'b');
+    flipped = (gameMode === 'ai' && playerSide === 'b');
     els.gameOverModal.classList.remove('open');
     updateUI();
     draw();
     if (showMsg) showToast(I18N[lang].newGameStarted);
-    if (playerSide === 'b') {
+    if (gameMode === 'ai' && playerSide === 'b') {
       scheduleAI();
     }
   }
@@ -2176,7 +2206,7 @@
       gameOver = true;
       const winner = opp(turn);
       gameResult = { winner, reason: inChk ? 'checkmate' : 'stalemate' };
-      playSound(winner === playerSide ? 'win' : 'lose');
+      playSound(gameMode === 'pvp' || winner === playerSide ? 'win' : 'lose');
       updateUI();
       setTimeout(() => showGameOverModal(), 280);
       return;
@@ -2190,7 +2220,7 @@
 
     updateUI();
 
-    if (!byAI && turn !== playerSide && !gameOver) {
+    if (gameMode === 'ai' && !byAI && turn !== playerSide && !gameOver) {
       scheduleAI();
     }
   }
@@ -2229,8 +2259,8 @@
     validMoves = [];
     hintMove = null;
 
-    // Undo 2 plies if possible so it returns to player's turn
-    const steps = (turn === playerSide && history.length >= 2) ? 2 : 1;
+    // Undo 2 plies in AI mode if possible, 1 ply in 2-player local mode
+    const steps = (gameMode === 'ai' && turn === playerSide && history.length >= 2) ? 2 : 1;
     for (let i = 0; i < steps && history.length > 0; i++) {
       const h = history.pop();
       board[h.fr][h.fc] = h.piece;
@@ -2265,7 +2295,7 @@
   function handleCanvasClick(evt) {
     ensureAudio();
     if (gameOver || aiThinking || anim) return;
-    if (turn !== playerSide) return;
+    if (gameMode === 'ai' && turn !== playerSide) return;
 
     const rect = canvas.getBoundingClientRect();
     const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
@@ -2396,9 +2426,14 @@
   function showGameOverModal() {
     if (!gameResult) return;
     const t = I18N[lang];
-    const youWon = gameResult.winner === playerSide;
-    els.goIcon.textContent = youWon ? '🏆' : '🤝';
-    els.goTitle.textContent = youWon ? t.youWinTitle : t.youLoseTitle;
+    if (gameMode === 'pvp') {
+      els.goIcon.textContent = '🏆';
+      els.goTitle.textContent = gameResult.winner === 'r' ? t.redWinTitle : t.blackWinTitle;
+    } else {
+      const youWon = gameResult.winner === playerSide;
+      els.goIcon.textContent = youWon ? '🏆' : '🤝';
+      els.goTitle.textContent = youWon ? t.youWinTitle : t.youLoseTitle;
+    }
     if (gameResult.reason === 'checkmate') {
       els.goMessage.textContent = gameResult.winner === 'r' ? t.checkmateRedWin : t.checkmateBlackWin;
     } else {
@@ -2430,6 +2465,12 @@
     els.moveCountText.textContent = t.movesCount(history.length);
 
     els.lblSettings.textContent = t.settings;
+    els.lblMode.textContent = t.mode;
+    els.modeAi.textContent = t.modeAi;
+    els.modePvp.textContent = t.modePvp;
+    els.modeAi.classList.toggle('active', gameMode === 'ai');
+    els.modePvp.classList.toggle('active', gameMode === 'pvp');
+    els.aiControls.style.display = gameMode === 'ai' ? 'grid' : 'none';
     els.lblDifficulty.textContent = t.difficulty;
     els.optEasy.textContent = t.easy;
     els.optMedium.textContent = t.medium;
@@ -2459,7 +2500,7 @@
     const pill = els.statusPill;
     pill.className = 'status-pill';
     if (gameOver && gameResult) {
-      const won = gameResult.winner === playerSide;
+      const won = gameMode === 'pvp' || gameResult.winner === playerSide;
       pill.classList.add(won ? 'win' : 'lose');
       pill.textContent = gameResult.reason === 'checkmate'
         ? (gameResult.winner === 'r' ? t.checkmateRedWin : t.checkmateBlackWin)
@@ -2470,6 +2511,8 @@
     } else if (isInCheck(board, turn)) {
       pill.classList.add('check');
       pill.textContent = t.check;
+    } else if (gameMode === 'pvp') {
+      pill.textContent = turn === 'r' ? t.redTurn : t.blackTurn;
     } else if (turn === playerSide) {
       pill.textContent = t.yourTurn;
     } else {
@@ -2512,6 +2555,23 @@
     savePref('lang', lang);
     updateUI();
     draw();
+  });
+
+  document.querySelectorAll('[data-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-mode');
+      if (next === gameMode) return;
+      gameMode = next;
+      savePref('mode', gameMode);
+      clearTimeout(aiTimer);
+      aiThinking = false;
+      if (gameMode === 'ai' && !gameOver && turn !== playerSide) {
+        scheduleAI();
+      }
+      updateUI();
+      draw();
+      showToast(gameMode === 'pvp' ? I18N[lang].modeSwitchedPvp : I18N[lang].modeSwitchedAi);
+    });
   });
 
   document.querySelectorAll('[data-pstyle]').forEach(btn => {
@@ -2583,15 +2643,17 @@
     const savedDiff = Number(loadPref('diff', '2'));
     difficulty = [1, 2, 3].includes(savedDiff) ? savedDiff : 2;
     els.selectDifficulty.value = String(difficulty);
+    const savedMode = loadPref('mode', 'ai');
+    gameMode = (savedMode === 'pvp' || savedMode === 'ai') ? savedMode : 'ai';
     const savedSide = loadPref('side', 'r');
     playerSide = (savedSide === 'b' || savedSide === 'r') ? savedSide : 'r';
     els.selectSide.value = playerSide;
 
     initBoard();
-    flipped = (playerSide === 'b');
+    flipped = (gameMode === 'ai' && playerSide === 'b');
     updateUI();
     resizeCanvas();
-    if (playerSide === 'b') {
+    if (gameMode === 'ai' && playerSide === 'b') {
       scheduleAI();
     }
   };
