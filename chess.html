@@ -794,7 +794,8 @@
             <select id="selectDifficulty">
               <option value="1" id="optEasy">入門 (Easy)</option>
               <option value="2" selected id="optMedium">進階 (Medium)</option>
-              <option value="3" id="optHard">大師 (Hard)</option>
+              <option value="3" id="optHard">大師 (Master)</option>
+              <option value="4" id="optGrand">宗師 (Grandmaster)</option>
             </select>
           </div>
           <div class="field">
@@ -899,6 +900,7 @@
       easy: '入門',
       medium: '進階',
       hard: '大師',
+      grand: '宗師',
       side: '玩家執方',
       playRed: '執紅先走',
       playBlack: '執黑後走',
@@ -988,6 +990,7 @@
       easy: 'Beginner',
       medium: 'Club',
       hard: 'Master',
+      grand: 'Grandmaster',
       side: 'Your Side',
       playRed: 'Play Red (First)',
       playBlack: 'Play Black (Second)',
@@ -1336,6 +1339,7 @@
     optEasy: document.getElementById('optEasy'),
     optMedium: document.getElementById('optMedium'),
     optHard: document.getElementById('optHard'),
+    optGrand: document.getElementById('optGrand'),
     lblSide: document.getElementById('lblSide'),
     selectSide: document.getElementById('selectSide'),
     optRed: document.getElementById('optRed'),
@@ -1683,105 +1687,370 @@
     }
   }
 
-  // ---------------- AI ENGINE (Alpha-Beta + PST + MVV-LVA) ----------------
+  // ---------------- AI ENGINE (Iterative Deepening + TT + Quiescence + Killer/History) ----------------
+  const PIECE_TYPES = ['rK','rA','rE','rR','rH','rC','rP','bK','bA','bE','bR','bH','bC','bP'];
+  const ZOBRIST_SEED = { s: 0x9e3779b9 };
+  function zRand() {
+    let x = ZOBRIST_SEED.s;
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    ZOBRIST_SEED.s = x >>> 0;
+    return ZOBRIST_SEED.s;
+  }
+  const Z_PIECE = {};
+  for (const pt of PIECE_TYPES) {
+    Z_PIECE[pt] = new Uint32Array(90);
+    for (let i = 0; i < 90; i++) Z_PIECE[pt][i] = zRand();
+  }
+  const Z_TURN = zRand();
+
+  function computeHash(b, side) {
+    let h = side === 'r' ? Z_TURN : 0;
+    for (let r = 0; r < 10; r++) {
+      const base = r * 9;
+      for (let c = 0; c < 9; c++) {
+        const p = b[r][c];
+        if (p) h ^= Z_PIECE[p][base + c];
+      }
+    }
+    return h >>> 0;
+  }
+
+  // Transposition Table (fixed size 65536 slots)
+  const TT_SIZE = 1 << 16;
+  const TT_MASK = TT_SIZE - 1;
+  const TT_EXACT = 0, TT_LOWER = 1, TT_UPPER = 2;
+  let ttKeys = new Uint32Array(TT_SIZE);
+  let ttValid = new Uint8Array(TT_SIZE);
+  let ttDepth = new Int8Array(TT_SIZE);
+  let ttFlag = new Uint8Array(TT_SIZE);
+  let ttScore = new Int32Array(TT_SIZE);
+  let ttMove = new Int32Array(TT_SIZE); // encoded fr,fc,tr,tc
+
+  let killerMoves = Array.from({ length: 16 }, () => [0, 0]);
+  let historyHeur = new Int32Array(90 * 90);
+  let searchDeadline = 0;
+  let searchNodes = 0;
+  let searchAborted = false;
+
+  function encodeMove(m) {
+    return ((m.fr * 9 + m.fc) << 7) | (m.tr * 9 + m.tc);
+  }
+
+  function clearSearchTables() {
+    ttValid.fill(0);
+    historyHeur.fill(0);
+    for (let i = 0; i < killerMoves.length; i++) {
+      killerMoves[i][0] = 0;
+      killerMoves[i][1] = 0;
+    }
+  }
+
   function evaluateBoard(b) {
     let score = 0; // positive = Red better, negative = Black better
+    let totalPieces = 0;
+    let rC = 0, bC = 0, rH = 0, bH = 0, rA = 0, bA = 0, rE = 0, bE = 0;
+
     for (let r = 0; r < 10; r++) {
       for (let c = 0; c < 9; c++) {
         const p = b[r][c];
         if (!p) continue;
+        totalPieces++;
         const s = p[0];
         const t = p[1];
         const base = PIECE_VALUE[t];
         const pstRow = s === 'r' ? r : 9 - r;
         const pos = PST[t][pstRow][c];
-        if (s === 'r') score += base + pos;
-        else score -= base + pos;
+        if (s === 'r') {
+          score += base + pos;
+          if (t === 'C') rC++;
+          else if (t === 'H') rH++;
+          else if (t === 'A') rA++;
+          else if (t === 'E') rE++;
+        } else {
+          score -= base + pos;
+          if (t === 'C') bC++;
+          else if (t === 'H') bH++;
+          else if (t === 'A') bA++;
+          else if (t === 'E') bE++;
+        }
       }
     }
+
+    // Dynamic piece scaling: Cannons are stronger with more pieces, Horses in endgames
+    const cannonAdj = Math.round((totalPieces - 16) * 2.8);
+    const horseAdj = Math.round((16 - totalPieces) * 2.6);
+    score += (rC - bC) * cannonAdj;
+    score += (rH - bH) * horseAdj;
+
+    // Pair bonuses (full advisors/elephants protect king much better)
+    if (rA === 2) score += 16;
+    if (bA === 2) score -= 16;
+    if (rE === 2) score += 12;
+    if (bE === 2) score -= 12;
+
     return score;
   }
 
-  function orderMoves(moves) {
-    return moves.sort((a, b) => {
-      const sa = a.captured ? (PIECE_VALUE[a.captured[1]] * 10 - PIECE_VALUE[a.piece[1]]) : 0;
-      const sb = b.captured ? (PIECE_VALUE[b.captured[1]] * 10 - PIECE_VALUE[b.piece[1]]) : 0;
-      return sb - sa;
-    });
+  function scoreMove(m, ttCode, ply) {
+    const code = encodeMove(m);
+    if (ttCode && code === ttCode) return 10000000;
+    if (m.captured) {
+      return 1000000 + PIECE_VALUE[m.captured[1]] * 12 - PIECE_VALUE[m.piece[1]];
+    }
+    if (ply >= 0 && ply < killerMoves.length) {
+      if (killerMoves[ply][0] === code) return 900000;
+      if (killerMoves[ply][1] === code) return 800000;
+    }
+    return historyHeur[code] || 0;
   }
 
-  function negamax(b, depth, alpha, beta, side) {
-    if (depth === 0) {
+  function orderMoves(moves, ttCode = 0, ply = -1) {
+    for (let i = 0; i < moves.length; i++) {
+      moves[i]._s = scoreMove(moves[i], ttCode, ply);
+    }
+    moves.sort((a, b) => b._s - a._s);
+    return moves;
+  }
+
+  function getCaptureMoves(b, side) {
+    const caps = [];
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = b[r][c];
+        if (!p || p[0] !== side) continue;
+        const pseudo = genPseudoMoves(b, r, c);
+        for (const m of pseudo) {
+          const target = b[m.r][m.c];
+          if (!target) continue;
+          b[m.r][m.c] = p;
+          b[r][c] = null;
+          const illegal = kingsFacing(b) || isInCheck(b, side);
+          b[r][c] = p;
+          b[m.r][m.c] = target;
+          if (!illegal) {
+            caps.push({ fr: r, fc: c, tr: m.r, tc: m.c, piece: p, captured: target });
+          }
+        }
+      }
+    }
+    return caps;
+  }
+
+  function quiesce(b, alpha, beta, side, qDepth) {
+    searchNodes++;
+    if ((searchNodes & 1023) === 0 && performance.now() > searchDeadline) {
+      searchAborted = true;
+      return 0;
+    }
+
+    const inChk = isInCheck(b, side);
+    if (!inChk) {
+      const standPat = evaluateBoard(b);
+      const val = side === 'r' ? standPat : -standPat;
+      if (val >= beta) return beta;
+      if (val > alpha) alpha = val;
+      if (qDepth <= 0) return alpha;
+    } else if (qDepth <= -2) {
       const ev = evaluateBoard(b);
       return side === 'r' ? ev : -ev;
     }
 
-    const moves = getAllLegalMoves(b, side);
-    if (moves.length === 0) {
-      // Checkmate or stalemate is a loss in Xiangqi
-      return -90000 - depth * 100;
+    const moves = inChk ? getAllLegalMoves(b, side) : getCaptureMoves(b, side);
+    if (inChk && moves.length === 0) {
+      return -90000;
     }
+    orderMoves(moves, 0, -1);
 
-    orderMoves(moves);
-    let best = -Infinity;
-
-    for (const m of moves) {
+    for (let i = 0; i < moves.length; i++) {
+      const m = moves[i];
       const cap = b[m.tr][m.tc];
       b[m.tr][m.tc] = m.piece;
       b[m.fr][m.fc] = null;
 
-      let val = -negamax(b, depth - 1, -beta, -alpha, opp(side));
+      const score = -quiesce(b, -beta, -alpha, opp(side), qDepth - 1);
 
       b[m.fr][m.fc] = m.piece;
       b[m.tr][m.tc] = cap;
 
-      if (val > best) best = val;
-      if (best > alpha) alpha = best;
-      if (alpha >= beta) break;
+      if (searchAborted) return 0;
+      if (score >= beta) return beta;
+      if (score > alpha) alpha = score;
     }
-    return best;
+    return alpha;
+  }
+
+  function negamax(b, depth, alpha, beta, side, hash, ply) {
+    searchNodes++;
+    if ((searchNodes & 1023) === 0 && performance.now() > searchDeadline) {
+      searchAborted = true;
+      return 0;
+    }
+
+    const origAlpha = alpha;
+    const idx = hash & TT_MASK;
+    let ttBest = 0;
+    if (ttValid[idx] && ttKeys[idx] === hash) {
+      ttBest = ttMove[idx];
+      if (ttDepth[idx] >= depth && ply > 0) {
+        const s = ttScore[idx];
+        const f = ttFlag[idx];
+        if (f === TT_EXACT) return s;
+        if (f === TT_LOWER && s >= beta) return s;
+        if (f === TT_UPPER && s <= alpha) return s;
+      }
+    }
+
+    if (depth <= 0) {
+      return quiesce(b, alpha, beta, side, 4);
+    }
+
+    const moves = getAllLegalMoves(b, side);
+    if (moves.length === 0) {
+      return -90000 - depth * 120;
+    }
+
+    orderMoves(moves, ttBest, ply);
+
+    let bestScore = -Infinity;
+    let bestMoveCode = 0;
+
+    for (let i = 0; i < moves.length; i++) {
+      const m = moves[i];
+      const cap = b[m.tr][m.tc];
+      let nextHash = hash ^ Z_TURN;
+      nextHash ^= Z_PIECE[m.piece][m.fr * 9 + m.fc];
+      if (cap) nextHash ^= Z_PIECE[cap][m.tr * 9 + m.tc];
+      nextHash ^= Z_PIECE[m.piece][m.tr * 9 + m.tc];
+      nextHash >>>= 0;
+
+      b[m.tr][m.tc] = m.piece;
+      b[m.fr][m.fc] = null;
+
+      // Slight check extension on deeper levels
+      const givesCheck = depth === 1 && isInCheck(b, opp(side));
+      const nextDepth = givesCheck ? 1 : depth - 1;
+
+      const val = -negamax(b, nextDepth, -beta, -alpha, opp(side), nextHash, ply + 1);
+
+      b[m.fr][m.fc] = m.piece;
+      b[m.tr][m.tc] = cap;
+
+      if (searchAborted) return 0;
+
+      if (val > bestScore) {
+        bestScore = val;
+        bestMoveCode = encodeMove(m);
+      }
+      if (val > alpha) alpha = val;
+      if (alpha >= beta) {
+        if (!cap && ply < killerMoves.length) {
+          if (killerMoves[ply][0] !== bestMoveCode) {
+            killerMoves[ply][1] = killerMoves[ply][0];
+            killerMoves[ply][0] = bestMoveCode;
+          }
+          historyHeur[bestMoveCode] += depth * depth;
+        }
+        break;
+      }
+    }
+
+    let flag = TT_EXACT;
+    if (bestScore <= origAlpha) flag = TT_UPPER;
+    else if (bestScore >= beta) flag = TT_LOWER;
+
+    ttKeys[idx] = hash;
+    ttValid[idx] = 1;
+    ttDepth[idx] = depth;
+    ttFlag[idx] = flag;
+    ttScore[idx] = bestScore;
+    ttMove[idx] = bestMoveCode;
+
+    return bestScore;
   }
 
   function chooseBestMove(side, level) {
     const b = cloneBoard(board);
-    const moves = getAllLegalMoves(b, side);
-    if (moves.length === 0) return null;
-    if (moves.length === 1) return moves[0];
+    const rootMoves = getAllLegalMoves(b, side);
+    if (rootMoves.length === 0) return null;
+    if (rootMoves.length === 1) return rootMoves[0];
 
-    orderMoves(moves);
-
-    // Level 1: shallow depth + controlled noise
-    // Level 2: depth 2 with good ordering
-    // Level 3: depth 3 solid tactical search
-    const depth = level === 1 ? 1 : level === 2 ? 2 : 3;
-    const jitter = level === 1 ? 95 : level === 2 ? 12 : 0;
-
-    let bestScore = -Infinity;
-    let bestMoves = [];
-    let alpha = -Infinity;
-    const beta = Infinity;
-
-    for (const m of moves) {
-      const cap = b[m.tr][m.tc];
-      b[m.tr][m.tc] = m.piece;
-      b[m.fr][m.fc] = null;
-
-      let val = -negamax(b, depth - 1, -beta, -alpha, opp(side));
-      if (jitter > 0) val += (Math.random() * 2 - 1) * jitter;
-
-      b[m.fr][m.fc] = m.piece;
-      b[m.tr][m.tc] = cap;
-
-      if (val > bestScore + 1e-6) {
-        bestScore = val;
-        bestMoves = [m];
-      } else if (Math.abs(val - bestScore) <= 1e-6) {
-        bestMoves.push(m);
+    // Level 1: beginner (depth 1 + noise)
+    if (level === 1) {
+      orderMoves(rootMoves, 0, 0);
+      let bestScore = -Infinity;
+      let bestMoves = [];
+      for (const m of rootMoves) {
+        const cap = b[m.tr][m.tc];
+        b[m.tr][m.tc] = m.piece;
+        b[m.fr][m.fc] = null;
+        const ev = evaluateBoard(b);
+        let val = (side === 'r' ? ev : -ev) + (Math.random() * 2 - 1) * 80;
+        b[m.fr][m.fc] = m.piece;
+        b[m.tr][m.tc] = cap;
+        if (val > bestScore) { bestScore = val; bestMoves = [m]; }
       }
-      if (level >= 2 && val > alpha) alpha = val;
+      return bestMoves[0];
     }
 
-    return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+    // Iterative Deepening with Transposition Table & Quiescence Search
+    clearSearchTables();
+    const maxDepth = level === 2 ? 2 : level === 3 ? 3 : 5;
+    const budgetMs = level === 2 ? 320 : level === 3 ? 950 : 1900;
+    const searchStart = performance.now();
+    searchDeadline = searchStart + budgetMs;
+    searchNodes = 0;
+    searchAborted = false;
+
+    const rootHash = computeHash(b, side);
+    let bestOverall = rootMoves[0];
+    let bestOverallCode = encodeMove(bestOverall);
+
+    for (let d = 1; d <= maxDepth; d++) {
+      orderMoves(rootMoves, bestOverallCode, 0);
+      let iterBestMove = null;
+      let iterBestScore = -Infinity;
+      let alpha = -Infinity;
+      const beta = Infinity;
+
+      for (let i = 0; i < rootMoves.length; i++) {
+        const m = rootMoves[i];
+        const cap = b[m.tr][m.tc];
+        let nextHash = rootHash ^ Z_TURN;
+        nextHash ^= Z_PIECE[m.piece][m.fr * 9 + m.fc];
+        if (cap) nextHash ^= Z_PIECE[cap][m.tr * 9 + m.tc];
+        nextHash ^= Z_PIECE[m.piece][m.tr * 9 + m.tc];
+        nextHash >>>= 0;
+
+        b[m.tr][m.tc] = m.piece;
+        b[m.fr][m.fc] = null;
+
+        const val = -negamax(b, d - 1, -beta, -alpha, opp(side), nextHash, 1);
+
+        b[m.fr][m.fc] = m.piece;
+        b[m.tr][m.tc] = cap;
+
+        if (searchAborted) break;
+
+        if (val > iterBestScore) {
+          iterBestScore = val;
+          iterBestMove = m;
+        }
+        if (val > alpha) alpha = val;
+      }
+
+      if (searchAborted) break;
+      if (iterBestMove) {
+        bestOverall = iterBestMove;
+        bestOverallCode = encodeMove(iterBestMove);
+        // Stop early if forced mate found
+        if (iterBestScore > 85000) break;
+      }
+      if (performance.now() - searchStart > budgetMs * 0.85) break;
+    }
+
+    return bestOverall;
   }
 
   // ---------------- DRAWING ----------------
@@ -2475,6 +2744,7 @@
     els.optEasy.textContent = t.easy;
     els.optMedium.textContent = t.medium;
     els.optHard.textContent = t.hard;
+    els.optGrand.textContent = t.grand;
     els.lblSide.textContent = t.side;
     els.optRed.textContent = t.playRed;
     els.optBlack.textContent = t.playBlack;
@@ -2641,7 +2911,7 @@
     pieceStyle = ['zh', 'both', 'en'].includes(savedPStyle) ? savedPStyle : 'zh';
     soundEnabled = loadPref('sound', '1') !== '0';
     const savedDiff = Number(loadPref('diff', '2'));
-    difficulty = [1, 2, 3].includes(savedDiff) ? savedDiff : 2;
+    difficulty = [1, 2, 3, 4].includes(savedDiff) ? savedDiff : 2;
     els.selectDifficulty.value = String(difficulty);
     const savedMode = loadPref('mode', 'ai');
     gameMode = (savedMode === 'pvp' || savedMode === 'ai') ? savedMode : 'ai';
